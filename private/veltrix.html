@@ -93,8 +93,9 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 .cl-r .pv{color:var(--amb);font-size:11px;font-weight:600;text-align:right;min-width:60px}.cl-r .ct{color:var(--g);font-size:11px;font-weight:600;text-align:right;min-width:60px}.cl-r b{text-align:right;min-width:78px}
 .cl-bar{display:flex;height:11px;border-radius:7px;overflow:hidden;background:var(--gsoft);margin:12px 0 6px}.cl-bar i{display:block;height:100%;animation:grow .8s var(--ease) both}.cl-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--mut);font-weight:700;letter-spacing:.06em}.cl-lg span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px}
 .cl-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-weight:700}.cl-tot small{color:var(--mut);font-weight:500;font-size:11px}
-.cl-sl{width:100%;height:10px;margin:14px 0 4px;-webkit-appearance:none;appearance:none;border-radius:6px;background:linear-gradient(90deg,#dc2626 0%,#f97316 28%,#facc15 45%,#84cc16 62%,#16a34a 100%);outline:0;padding:0;min-height:0;border:0}
-.cl-sl::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--solid);border:3px solid var(--text);cursor:grab;box-shadow:0 2px 8px rgba(0,0,0,.3)}.cl-sl::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--solid);border:3px solid var(--text);cursor:grab}
+.cl-slw{margin-top:14px}.cl-slt{font-size:11px;color:var(--mut)}.cl-slb{position:relative;padding-top:34px}output#cl-bub{position:absolute;top:2px;transform:translateX(-50%);min-width:42px;text-align:center;color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.18);transition:background .25s}output#cl-bub::after{content:'';position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.cl-sl{touch-action:none;width:100%;height:10px;margin:14px 0 4px;-webkit-appearance:none;appearance:none;border-radius:6px;background:linear-gradient(90deg,#dc2626 0%,#f97316 28%,#facc15 45%,#84cc16 62%,#16a34a 100%);outline:0;padding:0;min-height:0;border:0}
+.cl-sl::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,var(--tc,#16a34a) 0 34%,#fff 38%);border:3px solid var(--tc,#16a34a);cursor:grab;box-shadow:0 3px 10px rgba(0,0,0,.28),0 0 0 6px color-mix(in srgb,var(--tc,#16a34a) 18%,transparent);transition:transform .15s,box-shadow .15s,border-color .25s}.cl-sl:hover::-webkit-slider-thumb{transform:scale(1.1)}.cl-sl:active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.22);box-shadow:0 4px 14px rgba(0,0,0,.32),0 0 0 10px color-mix(in srgb,var(--tc,#16a34a) 22%,transparent)}.cl-sl::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--tc,#16a34a);cursor:grab;box-shadow:0 3px 10px rgba(0,0,0,.28);transition:transform .15s}.cl-sl:active::-moz-range-thumb{transform:scale(1.22)}.cl-sl:focus-visible{outline:2px solid var(--tc,#16a34a);outline-offset:6px}
 .cl-sc{display:flex;justify-content:space-between;font-size:10px;color:var(--mut)}.cl-msg{margin-top:10px;padding:9px 12px;border-radius:10px;text-align:center;font-size:12.5px;font-weight:600}
 .cl-msg.verde{background:var(--p-ok);color:var(--p-okt)}.cl-msg.amarillo{background:var(--p-nov);color:var(--p-novt)}.cl-msg.naranja{background:#ffedd5;color:#9a3412}.cl-msg.rojo{background:var(--p-bad);color:var(--p-badt)}:root[data-theme=dark] .cl-msg.naranja{background:#431407;color:#fdba74}
 .cl-rec{margin-top:14px;padding:16px 18px;border:2px solid var(--gl);border-radius:16px;background:var(--gsoft)}.cl-rec small{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--g2)}.cl-rec .big{font-size:clamp(30px,4vw,42px);font-weight:700;letter-spacing:-.03em;color:var(--g);line-height:1.1;margin:4px 0 8px}
@@ -185,7 +186,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
       <div class="cl-f2"><label class="fl"><span>CPA de anuncios (por pedido)</span><input data-cl="cpa" type="number" min="0" step="any" inputmode="decimal"></label><label class="fl"><span>Costo administrativo (por venta)</span><input data-cl="admin" type="number" min="0" step="any" inputmode="decimal"></label></div>
       <div class="cl-f2"><label class="fl"><span>Fulfillment / empaque (por venta)</span><input data-cl="fulfillment" type="number" min="0" step="any" inputmode="decimal"></label><label class="fl"><span>Utilidad deseada (% del precio)</span><input data-cl="utilidad" type="number" min="0" max="90" step="any" inputmode="decimal"></label></div></div>
      <div class="card flat" id="cl-o1"></div></div>
-    <div class="cl-col"><div class="card flat" id="cl-res"></div><div class="card flat" id="cl-o2"></div></div>
+    <div class="cl-col"><div class="card flat" id="cl-res"><div id="cl-ra"></div><div class="cl-slw"><div class="cl-slt">Semáforo de rentabilidad · arrastra para ajustar tu utilidad deseada</div><div class="cl-slb"><output id="cl-bub"></output><input type="range" class="cl-sl" id="cl-sl" min="0" max="40" step="0.5" aria-label="Utilidad deseada"></div><div class="cl-sc"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%+</span></div></div><div id="cl-rb"></div></div><div class="card flat" id="cl-o2"></div></div>
    </div></section>
   </div>
 </main>
@@ -378,15 +379,15 @@ function calc(){
   $('cl-disp').textContent=CUR.mode==='pen'?'soles (S/)':'pesos (MX$)';
   const rows=[['Proveedor x'+R.q,c.prov,'#d4a017'],['Flete con devoluciones ÷ '+nf(CL.entregaDespacho,0)+'% entrega',c.flete,'#dc2626'],['CPA costeado ÷ '+nf(CL.entregaFinal,0)+'% entrega final',c.cpa,'#f97316'],['Costo administrativo',c.adm,'#9ca3af'],['Fulfillment',c.ful,'#4b5563']];
   const ok=R.precioRec>0;
-  $('cl-res').innerHTML=`<div class="cl-sec">RESULTADOS DEL ANÁLISIS</div>
+  $('cl-ra').innerHTML=`<div class="cl-sec">RESULTADOS DEL ANÁLISIS</div>
    ${rows.map(([l,v])=>`<div class="cl-r"><span>${l}</span><span class="pv">${ok?pc(v/pr):'—'} PV</span><b>${clM(v)}</b><span class="ct">${c.total?pc(v/c.total):'—'} CT</span></div>`).join('')}
    <div class="cl-bar">${ok?rows.map(([l,v,col])=>`<i title="${esc(l)}" style="width:${v/pr*100}%;background:${col}"></i>`).join('')+`<i title="Utilidad" style="width:${Math.max(0,(pr-c.total)/pr*100)}%;background:var(--g)"></i>`:''}</div>
    <div class="cl-lg">${[['PROVEEDOR','#d4a017'],['FLETE C/DEV','#dc2626'],['CPA','#f97316'],['ADMIN','#9ca3af'],['FULFILLMENT','#4b5563'],['UTILIDAD','var(--g)']].map(([l,col])=>`<span style="--c:${col}">${l}</span>`).join('')}</div>
    <div class="cl-tot"><span>Costos totales</span><span><small>${ok?pc(c.total/pr)+' del precio':''}</small> &nbsp; ${clM(c.total)}</span></div>
    <div class="cl-tot" style="color:var(--g)"><span>Utilidad (${nf(CL.utilidad,0)}%)</span><span>${clM(Math.max(0,R.precioRec-c.total))}</span></div>
-   <div style="margin-top:14px;font-size:11px;color:var(--mut)">Semáforo de rentabilidad · arrastra para ajustar tu utilidad deseada</div>
-   <input type="range" class="cl-sl" id="cl-sl" min="0" max="40" step="0.5" value="${Math.min(40,Number(CL.utilidad)||0)}" aria-label="Utilidad deseada"><div class="cl-sc"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%+</span></div>
-   <div class="cl-msg ${sm.nivel}">${esc(sm.txt)}</div>
+   `;
+  clSlider(sm);
+  $('cl-rb').innerHTML=`<div class="cl-msg ${sm.nivel}">${esc(sm.txt)}</div>
    <div class="cl-rec"><small>PRECIO DE VENTA RECOMENDADO</small><div class="big">${clM(R.precioRec)}</div><div class="cl-eq">Equivale a <b>${eq.mxn}</b><b>${eq.pen}</b></div></div>
    <div class="cl-mini"><div><small>PRECIO PARA PUBLICAR</small><b>${clM(R.precioPub)}</b><i>redondeado a terminar en 9</i></div><div><small>GANAS POR VENTA</small><b class="${R.ganas>=0?'pos':'neg'}">${clM(R.ganas)}</b><i>${pc(R.margen,0)} del precio</i></div>
     <div><small>PRECIO TACHADO</small><b>${clM(R.tachado)}</b><i>el «antes» para mostrar descuento (x2)</i></div><div><small>PUNTO DE EQUILIBRIO</small><b class="neg">${clM(R.equilibrio)}</b><i>por debajo de esto pierdes</i></div></div>
@@ -403,9 +404,17 @@ function calc(){
    <div class="cl-f2" style="margin-top:0"><label class="fl"><span>Cuánto quiero ganar (${clSym()})</span><input data-cl="objetivo" type="number" min="0" step="any" inputmode="decimal" value="${esc(CL.objetivo)}"></label><label class="fl"><span>Por</span><select data-cl="periodo">${[['dia','Día'],['semana','Semana'],['mes','Mes']].map(([k,l])=>`<option value="${k}" ${CL.periodo===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
    <div style="margin-top:8px">${[['Ganancia por entrega',clM(r2.gananciaEntrega),'pos'],['Entregas necesarias por día',nf(r2.entregasDia,2)],['Pedidos necesarios por día',nf(r2.pedidosDia,2),'b'],['Pedidos necesarios por mes',nf(Math.round(r2.pedidosMes),0)],['Entregas necesarias por mes',nf(Math.round(r2.entregasMes),0)],['Venta necesaria por mes',clM(r2.ventaMes)],['Pauta por día (pedidos × CPA)',clM(r2.pautaDia)]].map(([l,v,k])=>`<div class="cl-kv ${k&&k.includes('b')?'b':''}"><span>${l}</span><b class="${k&&k.includes('pos')?'pos':''}">${v}</b></div>`).join('')}</div>
    <p class="cl-note">${r2.gananciaEntrega>0?`Para ganar ${clM(r2.objetivoMes)} por mes con ${nf(CL.entregaFinal,0)}% de entrega y precio ${clM(R.precioPub)}.`:'Con estos costos la ganancia por entrega es 0: sube el precio o baja los costos.'}</p>`;
-  $('cl-sl').oninput=e=>{CL.utilidad=Number(e.target.value);const f=document.querySelector('#calc [data-cl=utilidad]');if(f)f.value=CL.utilidad;clStore();calc()};
   bindCl()}
 // los campos se enlazan una sola vez por dibujo; el foco se conserva porque no se vuelven a escribir los que se están editando
+function clSlider(sm){const sl=$('cl-sl'),bub=$('cl-bub'),v=Math.min(40,Number(CL.utilidad)||0);
+  if(document.activeElement!==sl&&sl.dataset.drag!=='1')sl.value=v;
+  const x=Number(sl.value);bub.textContent=nf(x,x%1?1:0)+'%';sl.style.setProperty('--p',(x/40*100)+'%');
+  bub.style.left=`calc(${x/40*100}% + ${(0.5-x/40)*26}px)`;
+  const col={rojo:'#dc2626',naranja:'#f97316',amarillo:'#eab308',verde:'#16a34a'}[sm.nivel];sl.style.setProperty('--tc',col);bub.style.background=col;
+  if(!sl._b){sl._b=1;
+   sl.addEventListener('pointerdown',()=>{sl.dataset.drag='1'});
+   const end=()=>{sl.dataset.drag='0'};sl.addEventListener('pointerup',end);sl.addEventListener('pointercancel',end);sl.addEventListener('blur',end);
+   sl.addEventListener('input',()=>{CL.utilidad=Number(sl.value);const f=document.querySelector('#calc [data-cl=utilidad]');if(f)f.value=CL.utilidad;clStore();calc()})}}
 function bindCl(){document.querySelectorAll('#calc [data-cl]').forEach(i=>{if(i._b)return;i._b=1;const h=()=>{const k=i.dataset.cl;CL[k]=i.type==='number'?(i.value===''?'':Number(i.value)):i.value;clStore();
   if(k==='moneda'||k==='periodo'||k==='pedidosDia'||k==='objetivo')calc();else calc()};i.addEventListener('input',h);i.addEventListener('change',h)})}
 async function clInit(){
