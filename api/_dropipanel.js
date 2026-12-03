@@ -358,9 +358,12 @@ async function route(req, res, q) {
   const a = q.a || 'data', body = req.body && typeof req.body === 'object' ? req.body : {};
   try {
     if (a === 'cuentas') {
-      if (req.method === 'POST' && body.n) { // renombrar cuenta
+      if (req.method === 'POST' && body.n) { // renombrar cuenta (vacío = nombre original)
+        const n = Number(body.n); if (!CTAS[n]) return json(res, 400, { error: 'Cuenta inválida' });
         const saved = await store.get('settings', 'nombres', {});
-        saved[Number(body.n)] = String(body.nombre || '').slice(0, 40); await store.set('settings', 'nombres', saved);
+        const nombre = String(body.nombre || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+        if (nombre) saved[n] = nombre; else delete saved[n];
+        await store.set('settings', 'nombres', saved);
       }
       return json(res, 200, { cuentas: await names(), pen: await store.get('settings', 'fxpen', DEF_PEN()) });
     }

@@ -16,6 +16,11 @@ const ck = { cookie: 'vx_s=' + auth.make() };
     assert.equal(k.entregados + k.devueltos + k.cancelados + k.novedad + k.proceso, k.total, 'grupos suman el total (cuenta ' + c + ')');
     assert.ok(k.efectividad >= 0 && k.efectividad <= 100); assert.ok(r.body.transportadoras.length > 0);
   }
+  r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'cuentas', c: '1' }, body: { n: 2, nombre: '  Carlos <b>Perez  ' } });
+  assert.equal(r.body.cuentas[1].nombre, 'Carlos bPerez', 'renombrar limpia espacios y < >');
+  r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'cuentas', c: '1' }, body: { n: 9, nombre: 'x' } }); assert.equal(r.code, 400, 'cuenta inválida');
+  r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'cuentas', c: '1' }, body: { n: 2, nombre: '' } });
+  assert.equal(r.body.cuentas[1].nombre, 'México 2', 'vacío restablece el nombre original');
   for (const a of ['prov', 'huella', 'gest', 'cuentas', 'retiros', 'registro']) { r = await call(dropi, { headers: ck, query: { a, c: '1' } }); assert.equal(r.code, 200, a); }
   r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'retiros', c: '1' }, body: { banco: 'X', monto: 100, comision: 5 } });
   assert.equal(r.body.retiros[0].neta, 95); // separado por cuenta
