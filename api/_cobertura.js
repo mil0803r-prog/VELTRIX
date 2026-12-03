@@ -139,6 +139,43 @@ function ranking(q) {
   };
 }
 
+// Torre logística: días por municipio de un estado, o por colonia de un municipio, desde una bodega.
+function torre(q) {
+  const db = load(), e = Number(q.e);
+  if (!Number.isInteger(e) || e < 0 || e >= db.estados.length) return { error: 'Estado inválido', code: 400 };
+  const bodega = bodegaKey(q.bodega || q.b), mq = q.m ? norm(q.m) : '';
+  const r1 = (x) => Math.round(x * 10) / 10;
+  if (!mq) {
+    const mm = new Map();
+    for (const c of db.cars) {
+      const j = c.tiempos.indexOf(bodega);
+      for (let i = 0; i < c.n; i++) {
+        const mi = c.mu[i]; if (db.mun[mi][0] !== e) continue;
+        let r = mm.get(mi); if (!r) mm.set(mi, (r = { m: db.mun[mi][1], por: {}, s: 0, t: 0, n: 0 }));
+        const p = (r.por[c.k] = r.por[c.k] || { n: 0, s: 0, t: 0 }); p.n++; r.n++;
+        const v = j >= 0 ? c.t[j][i] : null; if (typeof v === 'number') { p.s += v; p.t++; r.s += v; r.t++; }
+      }
+    }
+    const municipios = [...mm.values()].map((r) => ({ m: r.m, asentamientos: r.n, promedioDias: r.t ? r1(r.s / r.t) : null,
+      por: Object.fromEntries(Object.entries(r.por).map(([k, p]) => [k, { n: p.n, d: p.t ? r1(p.s / p.t) : null }])) }));
+    return { estado: db.estados[e], bodega, nivel: 'municipios', municipios };
+  }
+  const cm = new Map(); let hallado = null;
+  for (const c of db.cars) {
+    const j = c.tiempos.indexOf(bodega);
+    for (let i = 0; i < c.n; i++) {
+      const mi = c.mu[i]; if (db.mun[mi][0] !== e || norm(db.mun[mi][1]) !== mq) continue;
+      hallado = db.mun[mi][1]; const key = c.cp[i] + '|' + norm(c.co[i]);
+      let r = cm.get(key); if (!r) cm.set(key, (r = { cp: c.cp[i], c: c.co[i], por: {} }));
+      const v = j >= 0 ? c.t[j][i] : null;
+      r.por[c.k] = { d: typeof v === 'number' ? v : null, r: c.r[i] || undefined };
+    }
+  }
+  if (!hallado) return { error: 'Municipio no encontrado', code: 400 };
+  const todas = [...cm.values()], LIM = 1500;
+  return { estado: db.estados[e], municipio: hallado, bodega, nivel: 'colonias', total: todas.length, truncado: todas.length > LIM || undefined, colonias: todas.slice(0, LIM) };
+}
+
 function detalleEstado(q) {
   const db = load(), e = findEstado(db, q.estado);
   if (e < 0) return { error: 'Estado no encontrado: ' + q.estado, code: 400 };
@@ -175,7 +212,8 @@ function handle(q) {
   if (a === 'cobbuscar') return buscar(q);
   if (a === 'cobestado') return estado(q);
   if (a === 'cobrank') return ranking(q);
+  if (a === 'cobtorre') return torre(q);
   return null;
 }
 
-module.exports = { handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };
+module.exports = { torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };
