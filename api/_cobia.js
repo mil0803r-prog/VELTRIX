@@ -1,9 +1,8 @@
 // Asistente de cobertura: un modelo de Claude que consulta (con herramientas) los datos del Excel de cobertura.
-// Necesita ANTHROPIC_API_KEY en Vercel. El resto del panel funciona igual sin ella.
-const Anthropic = require('@anthropic-ai/sdk');
+// Usa la API de OpenAI (Chat Completions con herramientas). Necesita OPENAI_API_KEY en Vercel. El resto del panel funciona igual sin ella.
 const cob = require('./_cobertura');
 
-const MODEL = process.env.VELTRIX_IA_MODELO || 'claude-opus-5-5';
+const MODEL = process.env.VELTRIX_IA_MODELO || 'gpt-4.1-mini';
 const MAX_TURNOS = 10, MAX_CHARS = 1500, MAX_PASOS = 7;
 
 const SYSTEM = `Eres el asistente de cobertura de VELTRIX, un panel de Dropi México. Hablas en español neutro, claro y directo, sin emojis.
@@ -20,7 +19,7 @@ Tienes herramientas que leen el Excel "Con Recaudo - Cobertura Transportadoras M
 - Respuestas breves y fáciles de leer: máximo unas 180 palabras, listas cortas, sin tablas ni encabezados grandes. Pon los números clave en negritas con **doble asterisco**. Cierra con una recomendación concreta cuando la pregunta sea de decisión.
 - Los nombres de estados vienen en MAYÚSCULAS en los datos; escríbelos normal (Nuevo León, Ciudad de México).`;
 
-const TOOLS = [
+const TOOLS_BASE = [
   {
     name: 'ranking_estados',
     description: 'Ordena los estados de México por días promedio de entrega desde una bodega (o por cobertura). Úsala para preguntas como "en qué estados llega más rápido" o "dónde cubren más". Devuelve por estado: asentamientos cubiertos, días promedio, % que llega en ≤3 y ≤7 días y el detalle por transportadora.',
@@ -55,6 +54,8 @@ const TOOLS = [
   },
 ];
 
+const TOOLS = TOOLS_BASE.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+
 function ejecutar(name, input) {
   input = input || {};
   let r;
@@ -82,51 +83,53 @@ const limpiar = (msgs) => {
   return out.length && out[out.length - 1].role === 'user' ? out : null;
 };
 
-let client = null, sinFallbacks = false;
-const getClient = () => (client = client || new Anthropic({ maxRetries: 2, timeout: 55000 }));
+const base = () => (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
-async function crear(params) {
-  const c = getClient();
-  if (!sinFallbacks) {
-    try { return await c.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }); }
-    catch (e) { if (!(e instanceof Anthropic.BadRequestError) || !/fallback/i.test(e.message)) throw e; sinFallbacks = true; }
-  }
-  return c.messages.create(params);
+async function crear(messages) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 55000);
+  try {
+    const r = await fetch(base() + '/chat/completions', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
+      body: JSON.stringify({ model: MODEL, messages, tools: TOOLS, max_completion_tokens: 1500 }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error((j.error && j.error.message) || 'HTTP ' + r.status); e.status = r.status; throw e; }
+    return j;
+  } finally { clearTimeout(t); }
 }
 
 async function chat(req, body) {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN)
-    return { code: 503, body: { sinIA: true, error: 'El asistente necesita la variable ANTHROPIC_API_KEY en Vercel (y redesplegar). El ranking de estados de abajo funciona sin ella.' } };
+  if (!process.env.OPENAI_API_KEY)
+    return { code: 503, body: { sinIA: true, error: 'El asistente necesita la variable OPENAI_API_KEY en Vercel (y redesplegar). El ranking de estados funciona sin ella.' } };
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
   if (!limite(ip)) return { code: 429, body: { error: 'Demasiadas preguntas seguidas. Espera unos minutos.' } };
   const msgs = limpiar(body.messages);
   if (!msgs) return { code: 400, body: { error: 'Escribe una pregunta' } };
-  const messages = msgs.map((m) => ({ ...m })), usadas = [];
+  const messages = [{ role: 'system', content: SYSTEM }, ...msgs], usadas = [];
   try {
     for (let paso = 0; paso < MAX_PASOS; paso++) {
-      const r = await crear({ model: MODEL, max_tokens: 4096, system: SYSTEM, tools: TOOLS, messages });
-      if (r.stop_reason === 'refusal') return { code: 200, body: { respuesta: 'No puedo responder esa pregunta. Pregúntame sobre la cobertura de transportadoras en México.', herramientas: usadas } };
-      if (r.stop_reason === 'tool_use') {
-        messages.push({ role: 'assistant', content: r.content }); // se devuelve tal cual (incluye bloques de razonamiento)
-        const resultados = r.content.filter((b) => b.type === 'tool_use').map((b) => {
-          usadas.push(b.name); let out;
-          try { out = ejecutar(b.name, b.input); } catch (e) { out = { error: e.message }; }
-          const err = out && out.error;
-          return { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(err ? { error: out.error } : out).slice(0, 24000), ...(err ? { is_error: true } : {}) };
-        });
-        messages.push({ role: 'user', content: resultados });
+      const r = await crear(messages), ch = r.choices && r.choices[0], m = ch && ch.message;
+      if (!m) return { code: 502, body: { error: 'El servicio de IA no devolvió respuesta.' } };
+      if (m.tool_calls && m.tool_calls.length) {
+        messages.push(m);
+        for (const tc of m.tool_calls) {
+          usadas.push(tc.function.name); let out, inp = {};
+          try { inp = JSON.parse(tc.function.arguments || '{}'); out = ejecutar(tc.function.name, inp); } catch (e) { out = { error: e.message }; }
+          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(out).slice(0, 24000) });
+        }
         continue;
       }
-      const texto = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-      return { code: 200, body: { respuesta: texto || 'No pude armar una respuesta. Intenta con otra pregunta.', herramientas: [...new Set(usadas)], truncada: r.stop_reason === 'max_tokens' || undefined } };
+      if (ch.finish_reason === 'content_filter' || m.refusal) return { code: 200, body: { respuesta: 'No puedo responder esa pregunta. Pregúntame sobre la cobertura de transportadoras en México.', herramientas: [...new Set(usadas)] } };
+      const texto = String(m.content || '').trim();
+      return { code: 200, body: { respuesta: texto || 'No pude armar una respuesta. Intenta con otra pregunta.', herramientas: [...new Set(usadas)], truncada: ch.finish_reason === 'length' || undefined } };
     }
     return { code: 200, body: { respuesta: 'La pregunta necesitó demasiadas consultas. Intenta algo más concreto, por ejemplo un estado o una transportadora.', herramientas: [...new Set(usadas)] } };
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return { code: 502, body: { error: 'La clave ANTHROPIC_API_KEY no es válida.' } };
-    if (e instanceof Anthropic.RateLimitError) return { code: 429, body: { error: 'El asistente está saturado. Intenta de nuevo en un momento.' } };
-    if (e instanceof Anthropic.APIConnectionError) return { code: 502, body: { error: 'No se pudo conectar con el servicio de IA.' } };
-    if (e instanceof Anthropic.APIError) return { code: 502, body: { error: 'El servicio de IA respondió con un error (' + e.status + ').' } };
-    throw e;
+    if (e.status === 401) return { code: 502, body: { error: 'La clave OPENAI_API_KEY no es válida.' } };
+    if (e.status === 429) return { code: 429, body: { error: 'El asistente está saturado o sin saldo en OpenAI. Intenta de nuevo en un momento.' } };
+    if (e.status) return { code: 502, body: { error: 'El servicio de IA respondió con un error (' + e.status + ').' } };
+    return { code: 502, body: { error: 'No se pudo conectar con el servicio de IA.' } };
   }
 }
 
