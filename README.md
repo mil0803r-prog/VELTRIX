@@ -81,3 +81,9 @@ Sección **Calculadora**: costos del producto (proveedor, flete con devoluciones
 Sección **Cobertura** (Pedidos): busca por código postal, colonia o municipio qué transportadoras con recaudo llegan y en cuántos días (Valle de México, Monterrey, Guadalajara), con ruta y avisos de pausa temporal. Pestañas: **Buscar**, **Estado** (municipios × transportadora), **Empresas** (Afimex, AMPM, Coordi, Tiui, GoFast/Veloces, Quality Post: totales, tiempos, rutas, estados y enlaces de rastreo/PUDOS/cobertura) y **General** (estado × transportadora, 126,890 asentamientos).
 
 Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» y viven en `data/cobertura.json.gz`. Para actualizarlos: `python3 scripts/extraer-cobertura.py archivo.xlsx` (requiere `openpyxl`) y volver a desplegar. Las pruebas comprueban que los totales coincidan con el Excel.
+
+### Asistente IA de cobertura
+
+Pestaña **IA** dentro de Cobertura: un chat con Claude que responde con los datos del Excel (consulta herramientas: ranking de estados por días de entrega, detalle de un estado, búsqueda por CP/colonia y resumen de transportadoras). Sirve, por ejemplo, para saber en qué estados se entrega en menos días o por dónde empezar la primera campaña. Debajo del chat hay un **ranking de estados** que funciona sin IA.
+
+Necesita la variable `ANTHROPIC_API_KEY` en Vercel (y redesplegar). Opcional: `VELTRIX_IA_MODELO` (por defecto `claude-opus-5-5`). Hay un límite de 20 preguntas cada 10 minutos por IP para cuidar el saldo. Pruebas: `node test/ia.js` usa un servidor falso, sin gastar saldo.

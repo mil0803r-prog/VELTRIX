@@ -100,12 +100,82 @@ function estado(q) {
   return { estado: db.estados[e], municipios, carriers: db.cars.map((c) => c.k) };
 }
 
+
+// ---------- Rankings (alimentan la pestaña "Asistente" y las herramientas de la IA) ----------
+const BOD = { VALLE: 'VALLE MÉXICO', 'VALLE MEXICO': 'VALLE MÉXICO', CDMX: 'VALLE MÉXICO', MTY: 'MTY', MONTERREY: 'MTY', GDL: 'GDL', GUADALAJARA: 'GDL' };
+const bodegaKey = (b) => BOD[norm(b)] || 'VALLE MÉXICO';
+const findEstado = (db, txt) => { const t = norm(txt); if (!t) return -1; let i = db.normEst.indexOf(t); if (i >= 0) return i; i = db.normEst.findIndex((n) => n.includes(t) || t.includes(n)); return i; };
+const findCar = (db, k) => { const t = norm(k).toLowerCase().replace(/[^a-z]/g, ''); return db.cars.findIndex((c) => c.k === t || norm(c.nombre).toLowerCase().replace(/[^a-z]/g, '').includes(t) && t.length > 2); };
+
+// Promedio de días por estado desde una bodega, opcionalmente solo una transportadora.
+function ranking(q) {
+  const db = load(), bodega = bodegaKey(q.bodega || q.b), ci = q.c || q.transportadora ? findCar(db, q.c || q.transportadora) : -1;
+  if ((q.c || q.transportadora) && ci < 0) return { error: 'Transportadora no encontrada: ' + (q.c || q.transportadora), code: 400 };
+  const cars = ci >= 0 ? [db.cars[ci]] : db.cars, E = db.estados.length;
+  const acc = Array.from({ length: E }, () => ({ s: 0, n: 0, tot: 0, r3: 0, r7: 0, por: {} }));
+  for (const c of cars) {
+    const j = c.tiempos.indexOf(bodega);
+    for (let i = 0; i < c.n; i++) {
+      const a = acc[db.mun[c.mu[i]][0]]; a.tot++;
+      const p = (a.por[c.k] = a.por[c.k] || { n: 0, s: 0, tot: 0 }); p.tot++;
+      const v = j >= 0 ? c.t[j][i] : null;
+      if (typeof v === 'number') { a.s += v; a.n++; if (v <= 3) a.r3++; if (v <= 7) a.r7++; p.n++; p.s += v; }
+    }
+  }
+  let out = acc.map((a, e) => ({
+    estado: db.estados[e], asentamientos: a.tot, conTiempo: a.n,
+    promedioDias: a.n ? Math.round((a.s / a.n) * 10) / 10 : null,
+    pct3dias: a.n ? Math.round((a.r3 / a.n) * 100) : null, pct7dias: a.n ? Math.round((a.r7 / a.n) * 100) : null,
+    transportadoras: Object.entries(a.por).map(([k, p]) => ({ k, asentamientos: p.tot, promedioDias: p.n ? Math.round((p.s / p.n) * 10) / 10 : null })).sort((x, y) => y.asentamientos - x.asentamientos),
+  })).filter((x) => x.asentamientos > 0);
+  const minA = Number(q.min) || 0; out = out.filter((x) => x.asentamientos >= minA);
+  const orden = q.orden === 'cobertura' ? (a, b) => b.asentamientos - a.asentamientos : (a, b) => (a.promedioDias ?? 99) - (b.promedioDias ?? 99) || b.asentamientos - a.asentamientos;
+  out.sort(orden);
+  const lim = Math.min(Number(q.limite) || 40, 40);
+  return {
+    bodega, transportadora: ci >= 0 ? db.cars[ci].nombre : 'todas',
+    nota: 'Días promedio de entrega desde esa bodega, calculado sobre los asentamientos que traen tiempo en el Excel. Afimex no trae tiempos. Solo Coordi y Quality Post traen MTY y GDL.',
+    estados: out.slice(0, lim),
+  };
+}
+
+function detalleEstado(q) {
+  const db = load(), e = findEstado(db, q.estado);
+  if (e < 0) return { error: 'Estado no encontrado: ' + q.estado, code: 400 };
+  const por = db.cars.map((c) => {
+    let n = 0, cps = new Set(); const s = c.tiempos.map(() => ({ s: 0, n: 0 })), rutas = {};
+    for (let i = 0; i < c.n; i++) { if (db.mun[c.mu[i]][0] !== e) continue; n++; cps.add(c.cp[i]); if (c.r[i]) rutas[c.r[i]] = (rutas[c.r[i]] || 0) + 1; c.t.forEach((col, j) => { if (typeof col[i] === 'number') { s[j].s += col[i]; s[j].n++; } }); }
+    return n ? { transportadora: c.nombre, asentamientos: n, codigosPostales: cps.size, rutas, diasPromedio: Object.fromEntries(c.tiempos.map((b, j) => [b, s[j].n ? Math.round((s[j].s / s[j].n) * 10) / 10 : null])) } : null;
+  }).filter(Boolean);
+  const m = estado({ e });
+  return { estado: db.estados[e], transportadoras: por, municipiosPrincipales: m.municipios.sort((a, b) => b.total - a.total).slice(0, 12).map((x) => ({ municipio: x.m, asentamientos: x.total, transportadoras: Object.keys(x.por) })) };
+}
+
+const nombres = (db, r) => ({ ...r, grupos: undefined, resultados: (r.grupos || []).slice(0, 12).map((g) => ({
+  cp: g.cp, colonia: g.c, municipio: g.m, estado: g.e,
+  cobertura: g.cov.map((v) => { const c = db.cars.find((x) => x.k === v.k); return { transportadora: c.nombre, dias: Object.fromEntries(c.tiempos.map((b, j) => [b, v.t[j]])), ruta: v.r || undefined, pausaTemporal: v.w ? true : undefined }; }),
+})) });
+
+function consultar(q) {
+  const db = load(); const p = { q: q.q || '', limit: 12 };
+  if (q.estado) { const e = findEstado(db, q.estado); if (e < 0) return { error: 'Estado no encontrado: ' + q.estado, code: 400 }; p.e = String(e); }
+  if (q.transportadora) { const ci = findCar(db, q.transportadora); if (ci < 0) return { error: 'Transportadora no encontrada: ' + q.transportadora, code: 400 }; p.c = db.cars[ci].k; }
+  const r = buscar(p);
+  return r.vacio ? { error: 'Indica un código postal, colonia, municipio o estado', code: 400 } : { totalAsentamientos: r.total, porTransportadora: r.cuenta, mostrando: Math.min(12, r.total), ...nombres(db, r) };
+}
+
+function transportadoras() {
+  const r = resumen();
+  return r.carriers.map((c) => ({ transportadora: c.nombre, asentamientos: c.asentamientos, estados: c.estados.length, estadosPrincipales: c.estados.slice(0, 5).map(([e, n]) => r.estados[e] + ' (' + n + ')'), tiempos: c.tiempos.map((t) => ({ bodega: t.bodega, promedioDias: t.prom === null ? null : Math.round(t.prom * 10) / 10, min: t.min, max: t.max })), rutas: c.rutas, pausaTemporal: c.pausa || undefined, enlaces: c.links }));
+}
+
 function handle(q) {
   const a = q.a;
   if (a === 'cob') return resumen();
   if (a === 'cobbuscar') return buscar(q);
   if (a === 'cobestado') return estado(q);
+  if (a === 'cobrank') return ranking(q);
   return null;
 }
 
-module.exports = { handle, resumen, buscar, estado, load, norm };
+module.exports = { handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };

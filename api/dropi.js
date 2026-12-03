@@ -1,6 +1,7 @@
 const auth = require('./_auth');
 const panel = require('./_dropipanel');
 const cob = require('./_cobertura');
+const ia = require('./_cobia');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -11,6 +12,10 @@ module.exports = async (req, res) => {
   if (req.method === 'GET' && /^cob/.test(q.a || '')) {
     try { const r = cob.handle(q); if (r && r.error) return res.status(r.code || 400).json({ error: r.error }); if (r) return res.status(200).json(r); }
     catch (e) { return res.status(500).json({ error: 'No se pudo leer la cobertura: ' + e.message }); }
+  }
+  if (req.method === 'POST' && q.a === 'cobia') {
+    try { const r = await ia.chat(req, req.body && typeof req.body === 'object' ? req.body : {}); return res.status(r.code).json(r.body); }
+    catch (e) { return res.status(500).json({ error: 'El asistente falló: ' + e.message }); }
   }
   return panel.handle(req, res);
 };

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "functions": { "api/page.js": { "includeFiles": "private/**" }, "api/dropi.js": { "includeFiles": "data/**", "maxDuration": 15 } },
+  "functions": { "api/page.js": { "includeFiles": "private/**" }, "api/dropi.js": { "includeFiles": "data/**", "maxDuration": 60 } },
   "rewrites": [
     { "source": "/", "destination": "/api/page?p=veltrix" },
     { "source": "/pedidos-dropi", "destination": "/api/page?p=panel" },
