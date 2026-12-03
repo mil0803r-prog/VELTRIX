@@ -230,7 +230,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
    </div>
    <div id="cob-p-sem" hidden>
      <p class="cob-leg">Torre logística: días promedio de entrega por estado y transportadora. <span class="cob-t">Verde ≤3 días</span> <span class="cob-t m">Amarillo 4–5</span> <span class="cob-t s">Rojo 6+</span> <span class="cob-t n">s/d sin tiempo</span></p>
-     <div class="cob-sf sem-f"><select id="sm-b" aria-label="Bodega"><option value="VALLE MÉXICO">Desde Valle de México</option><option value="MTY">Desde Monterrey</option><option value="GDL">Desde Guadalajara</option></select><select id="sm-c" aria-label="Transportadora"><option value="">Todas las transportadoras</option></select><select id="sm-o" aria-label="Orden"><option value="tiempo">Más rápidos primero</option><option value="cobertura">Más cobertura primero</option><option value="nombre">Por nombre</option></select><select id="sm-e" aria-label="Estado"><option value="">Todos los estados</option></select><select id="sm-mu" aria-label="Municipio" disabled><option value="">Todos los municipios</option></select><input id="sm-q" type="search" placeholder="Buscar…" aria-label="Buscar"></div>
+     <div class="cob-sf sem-f"><select id="sm-b" aria-label="Bodega"><option value="VALLE MÉXICO">Desde Valle de México</option><option value="MTY">Desde Monterrey</option><option value="GDL">Desde Guadalajara</option></select><select id="sm-c" aria-label="Transportadora"><option value="">Todas las transportadoras</option></select><select id="sm-o" aria-label="Orden"><option value="tiempo">Más rápidos primero</option><option value="cobertura">Más cobertura primero</option><option value="nombre">Por nombre</option></select><select id="sm-e" aria-label="Estado"><option value="">Todos los estados</option></select><select id="sm-mu" aria-label="Municipio" disabled><option value="">Todos los municipios</option></select><select id="sm-co" aria-label="Colonia" disabled><option value="">Todas las colonias</option></select><input id="sm-q" type="search" placeholder="Buscar…" aria-label="Buscar"></div>
      <div class="sem-bc" id="sm-bc"></div>
      <div class="sem-f2"><div class="seg" id="sm-col" aria-label="Semáforo"></div><label class="sem-sl">Máximo de días: <b id="sm-dv">15</b><input type="range" id="sm-d" min="1" max="15" step="0.5" value="15"></label><label class="ia-ck"><input type="checkbox" id="sm-m"> Solo con 300+ colonias</label></div>
      <div id="sm-sum" class="sem-sum"></div>
@@ -540,7 +540,7 @@ function semInit(){if(semInit.d){return semLoad()}semInit.d=1;
   $('sm-e').innerHTML='<option value="">Todos los estados</option>'+CB.d.estados.map((n,i)=>`<option value="${i}">${esc(tc(n))}</option>`).join('');
   seg('sm-col',[['all','Todos'],['g','Verde'],['y','Amarillo'],['r','Rojo']],SM.col,k=>{SM.col=k;semDraw()});
   $('sm-b').onchange=semLoad;['sm-c','sm-o','sm-m'].forEach(i=>$(i).onchange=semDraw);$('sm-q').oninput=semDraw;
-  $('sm-e').onchange=()=>{$('sm-mu').value='';semLoad()};$('sm-mu').onchange=semLoad;
+  $('sm-e').onchange=()=>{$('sm-mu').value='';$('sm-co').value='';semLoad()};$('sm-mu').onchange=()=>{$('sm-co').value='';semLoad()};$('sm-co').onchange=semDraw;
   $('sm-d').oninput=()=>{$('sm-dv').textContent=$('sm-d').value>=15?'sin tope':$('sm-d').value;semDraw()};semLoad()}
 function semLvl(){return $('sm-e').value===''?'estados':$('sm-mu').value===''?'municipios':'colonias'}
 async function semLoad(){const b=$('sm-b').value,e=$('sm-e').value,m=$('sm-mu').value;$('sm-t').innerHTML='<div class="mut" style="padding:8px">Calculando…</div>';$('sm-ch').innerHTML='';
@@ -550,13 +550,15 @@ async function semLoad(){const b=$('sm-b').value,e=$('sm-e').value,m=$('sm-mu').
       const L=SM.mun[k].municipios,cur=$('sm-mu').value;
       if($('sm-mu').dataset.k!==k){$('sm-mu').dataset.k=k;$('sm-mu').innerHTML='<option value="">Todos los municipios</option>'+L.slice().sort((x,y)=>x.m.localeCompare(y.m,'es')).map(x=>`<option value="${esc(x.m)}">${esc(tc(x.m))}</option>`).join('');$('sm-mu').value=m||''}
       $('sm-mu').disabled=false;
-      if(m){const k2=e+'|'+m+'|'+b;if(!SM.cols[k2])SM.cols[k2]=await cobApi('cobtorre',{e,m,bodega:b})}}
+      if(m){const k2=e+'|'+m+'|'+b;if(!SM.cols[k2])SM.cols[k2]=await cobApi('cobtorre',{e,m,bodega:b});
+        if($('sm-co').dataset.k!==k2){$('sm-co').dataset.k=k2;$('sm-co').innerHTML='<option value="">Todas las colonias ('+nf0(SM.cols[k2].total)+')</option>'+SM.cols[k2].colonias.slice().sort((x,y)=>x.c.localeCompare(y.c,'es')).map(x=>`<option value="${cp5(x.cp)}|${esc(x.c)}">${esc(tc(x.c))} · ${cp5(x.cp)}</option>`).join('')}}}
+    $('sm-co').disabled=!m;if(!m){$('sm-co').dataset.k='';$('sm-co').innerHTML='<option value="">Todas las colonias</option>'}
     $('sm-q').placeholder=semLvl()==='colonias'?'Buscar colonia o CP…':semLvl()==='municipios'?'Buscar municipio…':'Buscar estado…';
     semDraw()}catch(er){$('sm-t').innerHTML=`<div class="err">${esc(er.message)}</div>`}}
 function semRows(car){const lv=semLvl(),e=$('sm-e').value,m=$('sm-mu').value,b=$('sm-b').value;
   if(lv==='estados')return SM.est.map(x=>{const por=Object.fromEntries(x.transportadoras.map(t=>[t.k,{d:t.promedioDias,n:t.asentamientos}]));return{name:tc(x.estado),idx:CB.d.estados.indexOf(x.estado),v:car?(por[car]?por[car].d:null):x.promedioDias,n:car?(por[car]?por[car].n:0):x.asentamientos,por}});
   if(lv==='municipios')return SM.mun[e+'|'+b].municipios.map(x=>({name:tc(x.m),raw:x.m,v:car?(x.por[car]?x.por[car].d:null):x.promedioDias,n:car?(x.por[car]?x.por[car].n:0):x.asentamientos,por:x.por}));
-  return SM.cols[e+'|'+m+'|'+b].colonias.map(x=>{const ds=Object.values(x.por).map(t=>t.d).filter(d=>d!==null);const v=car?(x.por[car]?x.por[car].d:null):(ds.length?Math.min(...ds):null);return{name:tc(x.c),sub:'CP '+cp5(x.cp),cp:cp5(x.cp),v,n:car?(x.por[car]?1:0):1,por:x.por}})}
+  const sc=$('sm-co').value;return SM.cols[e+'|'+m+'|'+b].colonias.filter(x=>!sc||cp5(x.cp)+'|'+x.c===sc).map(x=>{const ds=Object.values(x.por).map(t=>t.d).filter(d=>d!==null);const v=car?(x.por[car]?x.por[car].d:null):(ds.length?Math.min(...ds):null);return{name:tc(x.c),sub:'CP '+cp5(x.cp),cp:cp5(x.cp),v,n:car?(x.por[car]?1:0):1,por:x.por}})}
 function semDraw(){const lv=semLvl();if(lv==='estados'&&!SM.est)return;const car=$('sm-c').value,o=$('sm-o').value,q=norm0($('sm-q').value),mx=Number($('sm-d').value),min=$('sm-m').checked&&lv!=='colonias'?300:0;
   const cols=CB.d.carriers.filter(c=>!car||c.k===car),noun={estados:'estados',municipios:'municipios',colonias:'colonias'}[lv],e=$('sm-e').value,m=$('sm-mu').value;
   $('sm-m').disabled=lv==='colonias';
