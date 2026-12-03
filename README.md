@@ -75,3 +75,9 @@ Pestaña **Semáforo** de Admin Dropi («Torre de control»): cada pedido por de
 ## Calculadora de precios
 
 Sección **Calculadora**: costos del producto (proveedor, flete con devoluciones, CPA, admin, fulfillment) → precio recomendado, precio para publicar (termina en 9), ganas por venta, precio tachado (x2), punto de equilibrio, semáforo de rentabilidad, escalera x1/x2/x3 y las opciones "tengo pedidos al día, ¿cuánto gano?" / "quiero ganar tanto, ¿cuánto vendo?". "Usar mis datos reales" toma efectividad, flete y CPA de tus últimos 30 días; "Guardar cálculo" guarda hasta 50 por cuenta. Fórmulas en `public/calc.js`.
+
+## Cobertura de transportadoras
+
+Sección **Cobertura** (Pedidos): busca por código postal, colonia o municipio qué transportadoras con recaudo llegan y en cuántos días (Valle de México, Monterrey, Guadalajara), con ruta y avisos de pausa temporal. Pestañas: **Buscar**, **Estado** (municipios × transportadora), **Empresas** (Afimex, AMPM, Coordi, Tiui, GoFast/Veloces, Quality Post: totales, tiempos, rutas, estados y enlaces de rastreo/PUDOS/cobertura) y **General** (estado × transportadora, 126,890 asentamientos).
+
+Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» y viven en `data/cobertura.json.gz`. Para actualizarlos: `python3 scripts/extraer-cobertura.py archivo.xlsx` (requiere `openpyxl`) y volver a desplegar. Las pruebas comprueban que los totales coincidan con el Excel.

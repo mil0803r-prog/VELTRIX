@@ -107,6 +107,24 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 .acc-ov{position:fixed;inset:0;z-index:90;background:rgba(6,30,20,.45);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}.acc-ov[hidden]{display:none}.acc-bx{width:min(480px,100%);max-height:92dvh;overflow:auto;background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3);animation:pop .22s var(--ease) both}.acc-bx h3{margin:0 0 4px;font-size:18px}.acc-bx p{margin:0 0 14px;font-size:12.5px}
 .acc-r{display:grid;grid-template-columns:30px 1fr;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.acc-r i{font-style:normal;width:30px;height:30px;border-radius:9px;background:var(--gsoft);color:var(--g);display:grid;place-items:center;font-weight:700;font-size:13px}.acc-r input{width:100%;font-size:16px}.acc-r small{grid-column:2;font-size:10.5px;color:var(--mut)}.acc-r small b{color:var(--g)}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+/* cobertura */
+.cob-note{background:var(--p-nov);color:var(--p-novt);border-radius:12px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;line-height:1.45}.cob-k{margin-bottom:14px}.cob-src{font-size:11.5px}.cob-src a{color:var(--g)}
+.cob-sf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px}.cob-sf input,.cob-sf select{width:100%}
+.cob-sf2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#cob-es,#cob-mq{width:100%;min-width:0}.cob-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.cob-ch{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--solid);cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;color:var(--mut);transition:.18s}.cob-ch i{width:9px;height:9px;border-radius:50%;background:var(--c)}.cob-ch.on{color:var(--text);border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}.cob-ch:active{transform:scale(.96)}
+.cob-ex{font-size:12px;margin-top:10px}.cob-ex a{color:var(--g);font-weight:600;text-decoration:none}
+.cob-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 2px 10px;font-size:12.5px;color:var(--mut)}.cob-sum b{color:var(--text)}.cob-sum .cob-ch{cursor:default;padding:4px 10px;font-size:12px}
+.cob-res{display:grid;gap:10px}.cob-g{background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);animation:pop .25s var(--ease) both}.cob-gh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.cob-gh b{font-size:14px}.cob-gh span{font-size:12px;color:var(--mut)}
+.cob-cv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}.cob-c{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;background:var(--card2);font-size:12px}.cob-c>b{font-size:13px}.cob-c.wr{background:var(--p-bad);border-color:var(--red);border-left-color:var(--red)}
+.cob-t{padding:2px 8px;border-radius:7px;font-weight:700;font-size:11.5px;background:var(--p-ok);color:var(--p-okt)}.cob-t.m{background:var(--p-nov);color:var(--p-novt)}.cob-t.s{background:var(--p-bad);color:var(--p-badt)}.cob-t.n{background:var(--p-can);color:var(--p-cant);font-weight:500}
+.cob-rt{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase}.cob-c.wr .cob-rt{color:var(--p-badt)}.cob-fast{margin-left:auto;font-size:10px;font-weight:700;color:var(--g);background:var(--gsoft);border-radius:6px;padding:2px 7px}
+.cob-more{margin:12px auto 0;display:block}.cob-leg{font-size:11.5px;color:var(--mut);margin:0 2px 8px}
+.cob-ec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.cob-ec div{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;background:var(--card2)}.cob-ec small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}.cob-ec b{font-size:20px;letter-spacing:-.02em}
+.cob-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cob-cd{border-top:4px solid var(--c)}.cob-cd h3{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cob-cd .st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.cob-cd .st div{background:var(--card2);border-radius:10px;padding:8px 10px}.cob-cd .st small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.07em;color:var(--mut);text-transform:uppercase}.cob-cd .st b{font-size:16px}
+.cob-h{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--g);margin:14px 0 6px}.cob-bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:8px;align-items:center;font-size:12px;padding:2px 0}.cob-bar i{display:block;height:8px;border-radius:5px;background:var(--c);min-width:2px;animation:grow .7s var(--ease) both;transform-origin:left}.cob-bar span:last-child{font-weight:700;min-width:44px;text-align:right}.cob-bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cob-tm{font-size:12px;padding:5px 0}.cob-tc{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.cob-lk{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.cob-lk a{text-decoration:none}
+.cob-hm td.h{font-variant-numeric:tabular-nums}.cob-hm tr.tot td{font-weight:700;border-top:2px solid var(--line)}.cob-hm td.n0{color:var(--mut)}.cob-hm tbody tr{cursor:pointer}
+@media(max-width:1100px){.cob-cards{grid-template-columns:1fr}}
+@media(max-width:820px){.cob-sf2{grid-template-columns:1fr}.cob-sf{grid-template-columns:1fr 1fr}.cob-sf input{grid-column:1/-1}.cob-sf button{grid-column:1/-1}.cob-cv{grid-template-columns:1fr}.cob-cd .st{grid-template-columns:1fr 1fr}.cob-ec{grid-template-columns:1fr 1fr}.cob-bar{grid-template-columns:90px 1fr auto}}
 .cl-note{font-size:11px;color:var(--mut);margin:10px 0 0;line-height:1.45}
 @media(max-width:1100px){.cl-cols{grid-template-columns:1fr}}
 @media(max-width:820px){.cl-f2{grid-template-columns:1fr 1fr}.cl-act{width:100%}.cl-act .btn{flex:1 1 auto}.cl-act select{max-width:none;flex:1 1 100%}.cl-r{grid-template-columns:1fr auto auto;}.cl-r .pv{display:none}.cl-r.h .pv{display:none}.cl-mini b{font-size:17px}}
@@ -178,6 +196,18 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
      <input name="ventas" type="number" step="0.01" min="0" placeholder="Ventas del día (pesos MXN)"><textarea name="nota" rows="3" maxlength="300" placeholder="Nota"></textarea><button class="btn pri">Guardar</button></form></div>
     <div class="card"><h3>Totales</h3><div id="reg-sum" class="mut" style="margin-top:10px;line-height:2"></div></div></div>
     <div class="card scroll flat" style="margin-top:14px"><table class="tbl"><thead><tr><th>Fecha</th><th>Gasto</th><th>Ventas</th><th>Resultado</th><th>Nota</th><th></th></tr></thead><tbody id="reg-tb"></tbody></table></div></section>
+  <section id="cob">
+   <div class="cob-note"><b>Importante:</b> valida la cobertura <u>por asentamiento (colonia)</u> y <u>por tiempo de entrega</u>. Un código postal puede estar cubierto solo en parte, y algunas rutas están en pausa temporal.</div>
+   <div class="kgrid cob-k" id="cob-k"></div>
+   <div class="bar2"><div class="seg" id="cob-tabs"></div><span class="mut cob-src" id="cob-src"></span></div>
+   <div id="cob-p-buscar">
+    <div class="card flat"><form class="cob-sf" id="cob-f" autocomplete="off"><input id="cob-q" placeholder="Código postal, colonia o municipio · ej. 31000, Centro, Polanco" inputmode="search" enterkeyhint="search" aria-label="Buscar cobertura"><select id="cob-e" aria-label="Estado"><option value="">Todos los estados</option></select><select id="cob-r" aria-label="Ruta"><option value="">Todas las rutas</option></select><button class="btn pri" type="submit">Buscar</button></form>
+     <div class="cob-chips" id="cob-ch"></div><div class="cob-ex mut">Prueba con: <a href="#" data-ex="06600">06600</a> · <a href="#" data-ex="44100">44100</a> · <a href="#" data-ex="64000">64000</a> · <a href="#" data-ex="Polanco">Polanco</a> · <a href="#" data-ex="Centro">Centro</a></div></div>
+    <div id="cob-sum"></div><div id="cob-res"></div></div>
+   <div id="cob-p-estado" hidden><div class="card flat"><div class="cob-sf cob-sf2"><select id="cob-es" aria-label="Estado"></select><input id="cob-mq" placeholder="Filtrar municipio…" aria-label="Filtrar municipio"></div><div class="cob-ec" id="cob-ec"></div></div><div class="card flat" style="margin-top:14px"><div id="cob-et"></div></div></div>
+   <div id="cob-p-trans" hidden><div class="cob-cards" id="cob-cards"></div></div>
+   <div id="cob-p-gen" hidden><div class="card flat"><div id="cob-gen"></div></div></div>
+  </section>
   <section id="calc">
    <div class="cl-top"><div style="flex:1;min-width:260px"><h3 class="cl-h">Calculadora de precios</h3><p class="mut cl-sub">Pon los costos de un producto y te digo a cuánto venderlo para ganar lo que quieres, con devoluciones y publicidad incluidas. Escribe los costos en la moneda que elijas y mira los resultados en <b id="cl-disp">soles (S/)</b> con el interruptor de arriba.</p></div>
     <div class="row cl-act"><select id="cl-saved" title="Cálculos guardados"><option value="">Mis cálculos…</option></select><button type="button" class="btn sm" id="cl-del" style="display:none">Borrar</button><button type="button" class="btn" id="cl-real">Usar mis datos reales</button><button type="button" class="btn" id="cl-clear">Limpiar</button><button type="button" class="btn pri" id="cl-save">Guardar cálculo</button></div></div>
@@ -212,7 +242,7 @@ usd:'<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h
 trend:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
 book:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/>',
 calc:'<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M16 14v4M12 18h.01M8 18h.01"/>',
-plus:'<path d="M5 12h14M12 5v14"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',chev:'<path d="m6 9 6 6 6-6"/>',
+map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',plus:'<path d="M5 12h14M12 5v14"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',chev:'<path d="m6 9 6 6 6-6"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-2.93 1.41-1.41m11.32-11.32 1.41-1.41M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41"/>',
 moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
 menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',refresh:'<path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M16 16h5v5"/>'};
@@ -223,6 +253,7 @@ const SEC=[
  {id:'adm',t:'Admin Dropi',ic:'truck',g:'PEDIDOS',h:'Admin <em>Dropi</em>',s:'Pedidos, proveedores, favoritos y gestión'},
  {id:'ped',t:'Subir pedido',ic:'plus',g:'PEDIDOS',h:'Subir <em>pedido</em>',s:'Cree pedidos en Dropi con todos los datos que pide'},
  {id:'ras',t:'Rastreo de guías',ic:'mp',g:'PEDIDOS',h:'Rastreo de <em>guías</em>',s:'Encuentre un pedido y vea sus movimientos'},
+ {id:'cob',t:'Cobertura',ic:'map',g:'PEDIDOS',h:'Cobertura de <em>transportadoras</em>',s:'Dónde llega cada transportadora con recaudo y en cuántos días'},
  {id:'din',t:'Dinero',ic:'usd',g:'FINANZAS',h:'Dinero y <em>retiros</em>',s:'Lo que ha sacado de cada cuenta'},
  {id:'net',t:'Utilidad neta',ic:'trend',g:'FINANZAS',h:'Utilidad <em>neta</em>',s:'Lo que queda después de la publicidad'},
  {id:'reg',t:'Registro diario',ic:'book',g:'FINANZAS',h:'Registro <em>diario</em>',s:'Gasto y ventas día a día'},
@@ -276,7 +307,7 @@ $('nav').onclick=e=>{const p=e.target.closest('[data-pin]');if(p){e.stopPropagat
 function go(id){const s=SEC.find(x=>x.id===id);if(!s)return;cur=id;ST.cur=id;save();
   document.querySelectorAll('main section').forEach(x=>x.classList.toggle('on',x.id===id));
   $('h1').innerHTML=s.h;$('hsub').textContent=s.s;$('hi').innerHTML=svg(s.ic);$('main').scrollTo({top:0});document.body.classList.remove('nav-open');navHTML();document.querySelectorAll('#bnav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
-  ({dash:()=>dash(),adm:openAdm,ped:openPed,ras:()=>$('rq').focus(),din:loadDin,net:loadNet,reg:loadReg,calc:clInit})[id]();observe()}
+  ({dash:()=>dash(),adm:openAdm,ped:openPed,ras:()=>$('rq').focus(),din:loadDin,net:loadNet,reg:loadReg,cob:loadCob,calc:clInit})[id]();observe()}
 // ---------- barra de cuentas / segmentos con pastilla deslizante ----------
 function seg(id,items,active,cb){const el=$(id);el.innerHTML='<i class="pill-bg"></i>'+items.map(([k,v,t])=>`<button data-k="${esc(k)}" class="${String(k)===String(active)?'on':''}" ${t?`title="${esc(t)}"`:''}>${v}</button>`).join('');
   const move=()=>{const b=el.querySelector('button.on'),bg=el.querySelector('.pill-bg');if(b&&bg){bg.style.left=b.offsetLeft+'px';bg.style.width=b.offsetWidth+'px'}};
@@ -380,6 +411,68 @@ $('acc-ok').onclick=async()=>{const b=$('acc-ok');b.disabled=true;
   try{let r=null;for(const i of $('acc-list').querySelectorAll('input')){const n=Number(i.dataset.n),c=CU.find(x=>x.n===n),v=i.value.trim();if(v!==c.nombre&&!(v===''&&c.nombre===c.pais))r=await post('cuentas',{n,nombre:v})}
    if(r){CU=r.cuentas;['adm-if','ped-if'].forEach(id=>{const f=$(id);if(f.src)f.contentWindow.location.reload()});navHTML();rerender();dash();toast('Nombres guardados')}else toast('No hay cambios');accClose()}
   catch(e){toast(e.message)}finally{b.disabled=false}};
+/* ---------- cobertura de transportadoras ---------- */
+const CB={d:null,tab:'buscar',sel:new Set(),lim:80,es:null};
+const CC={afimex:'#0ea5e9',ampm:'#f59e0b',coordi:'#8b5cf6',tiui:'#14b8a6',veloces:'#ef4444',quality:'#22c55e'};
+const tc=x=>String(x||'').toLowerCase().replace(/(^|[\s(\/.-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|El|Y|En)\b/g,(w,_,o)=>o?w.toLowerCase():w);
+const BOD={'VALLE MÉXICO':'Valle','MTY':'MTY','GDL':'GDL','CDMX':'CDMX'};
+const cbn=k=>(CB.d.carriers.find(c=>c.k===k)||{}).nombre||k;
+const nf0=n=>nf(n,0);
+async function cobApi(a,x){return api(a,x)}
+async function loadCob(){
+  if(!CB.d){try{CB.d=await cobApi('cob')}catch(e){$('cob-k').innerHTML=`<div class="err" style="grid-column:1/-1">${esc(e.message)}</div>`;return}
+    const d=CB.d;CB.es=d.general[0].e;
+    $('cob-e').innerHTML='<option value="">Todos los estados</option>'+d.estados.map((n,i)=>`<option value="${i}">${esc(tc(n))}</option>`).join('');
+    $('cob-es').innerHTML=d.estados.map((n,i)=>`<option value="${i}">${esc(tc(n))}</option>`).join('');$('cob-es').value=CB.es;
+    const rs=[...new Set(d.carriers.flatMap(c=>Object.keys(c.rutas)))].sort();
+    $('cob-r').innerHTML='<option value="">Todas las rutas</option>'+rs.map(r=>`<option value="${esc(r)}">${esc(tc(r))}</option>`).join('');
+    $('cob-ch').innerHTML=d.carriers.map(c=>`<button type="button" class="cob-ch" data-k="${c.k}" style="--c:${CC[c.k]||'#888'}"><i></i>${esc(c.nombre)}</button>`).join('');
+    const lk=(d.linksResumen||[])[0];$('cob-src').innerHTML=`Fuente: ${esc(d.fuente)} · actualizado ${esc(d.generado)}`+(lk?` · <a href="${esc(lk.u)}" target="_blank" rel="noopener noreferrer">Carpeta de información en Drive</a>`:'');
+    $('cob-k').innerHTML=[['Asentamientos con cobertura',nf0(d.total),'colonias × transportadora'],['Transportadoras',d.carriers.length,d.carriers.map(c=>c.nombre).join(' · ')],['Códigos postales',nf0(d.cpsUnicos),'con al menos una transportadora'],['Estados',d.estados.length,nf0(d.municipiosTotal)+' municipios o alcaldías']].map(([l,v,s],i)=>`<div class="card kpi" style="--i:${i}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join('');
+    seg('cob-tabs',[['buscar','Buscar'],['estado','Estado'],['trans','Empresas'],['gen','General']],CB.tab,k=>{CB.tab=k;cobTab()});
+    cobTrans();cobGen();cobEstado()}
+  cobTab()}
+function cobTab(){['buscar','estado','trans','gen'].forEach(k=>{$('cob-p-'+k).hidden=CB.tab!==k});const el=$('cob-tabs');el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===CB.tab));if(typeof seg.move==='function')try{seg.move(el)}catch(e){}}
+const cbT=(v,j,c)=>{const b=(c.tiempos[j]||{}).bodega||'',lb=BOD[b]||b;if(v===null||v===undefined)return`<span class="cob-t n" title="${esc(b)}">${esc(lb)}: s/d</span>`;const cls=typeof v!=='number'?'n':v<=3?'':v<=7?'m':'s';return`<span class="cob-t ${cls}" title="${esc(b)}">${esc(lb)} ${esc(v)}${typeof v==='number'?'d':''}</span>`};
+function cobCard(g){const cars=Object.fromEntries(CB.d.carriers.map(c=>[c.k,c])),ts=g.cov.map(v=>typeof v.t[0]==='number'?v.t[0]:null).filter(v=>v!==null),mn=ts.length>1?Math.min(...ts):null,uniq=mn!==null&&ts.filter(v=>v===mn).length===1;
+  return`<div class="cob-g"><div class="cob-gh"><b>${esc(tc(g.c))}</b><span>CP ${String(g.cp).padStart(5,'0')} · ${esc(tc(g.m))}, ${esc(tc(g.e))}</span></div><div class="cob-cv">${g.cov.sort((a,b)=>(a.t[0]??99)-(b.t[0]??99)).map(v=>{const c=cars[v.k];return`<div class="cob-c ${v.w?'wr':''}" style="--c:${CC[v.k]||'#888'}"><b>${esc(c.nombre)}</b>${v.t.map((x,j)=>cbT(x,j,c)).join('')}${v.r?`<span class="cob-rt">${esc(v.w?'⚠ '+v.r:v.r)}</span>`:''}${uniq&&v.t[0]===mn?'<span class="cob-fast">Más rápida</span>':''}</div>`}).join('')}</div></div>`}
+let cobTm=0,cobSeq=0;
+async function cobBuscar(more){if(!CB.d)return;const q=$('cob-q').value.trim(),e=$('cob-e').value,r=$('cob-r').value,c=[...CB.sel].join(',');
+  if(!more)CB.lim=80;const my=++cobSeq;
+  if(!q&&!e&&!r){$('cob-sum').innerHTML='';$('cob-res').innerHTML='<div class="card flat mut" style="text-align:center">Escribe un código postal, una colonia o un municipio para ver qué transportadoras llegan y en cuántos días. También puedes filtrar solo por estado o por ruta.</div>';return}
+  try{const d=await cobApi('cobbuscar',{q,e,ruta:r,c,limit:CB.lim});if(my!==cobSeq)return;
+   const cuenta=Object.entries(d.cuenta).sort((a,b)=>b[1]-a[1]);
+   $('cob-sum').innerHTML=d.total?`<div class="cob-sum"><b>${nf0(d.total)}</b> asentamiento${d.total===1?'':'s'} con cobertura${d.total>d.grupos.length?` · mostrando ${nf0(d.grupos.length)}`:''}${cuenta.map(([k,n])=>`<span class="cob-ch on" style="--c:${CC[k]||'#888'}"><i></i>${esc(cbn(k))} <b>${nf0(n)}</b></span>`).join('')}</div><p class="cob-leg">Tiempos de entrega en días desde cada bodega (Valle de México, Monterrey, Guadalajara). <span class="cob-t">≤3 d</span> <span class="cob-t m">4–7 d</span> <span class="cob-t s">8+ d</span></p>`:'';
+   $('cob-res').innerHTML=d.total?`<div class="cob-res">${d.grupos.map(cobCard).join('')}</div>${d.total>d.grupos.length?`<button type="button" class="btn cob-more" id="cob-more">Ver más resultados</button>`:''}`:`<div class="card flat" style="text-align:center"><b>Sin cobertura con recaudo</b><p class="mut" style="margin:6px 0 0;font-size:12.5px">Ninguna transportadora del listado llega a «${esc(q||'esa búsqueda')}»${c?' con las transportadoras elegidas':''}. Revisa el código postal, prueba con el nombre de la colonia o quita los filtros.</p></div>`;
+   const mb=$('cob-more');if(mb)mb.onclick=()=>{CB.lim+=80;cobBuscar(true)}}
+  catch(er){$('cob-res').innerHTML=`<div class="err">${esc(er.message)}</div>`}}
+$('cob-f').onsubmit=e=>{e.preventDefault();cobBuscar()};
+$('cob-q').oninput=()=>{clearTimeout(cobTm);cobTm=setTimeout(cobBuscar,320)};$('cob-e').onchange=()=>cobBuscar();$('cob-r').onchange=()=>cobBuscar();
+$('cob-ch').onclick=e=>{const b=e.target.closest('.cob-ch');if(!b)return;const k=b.dataset.k;CB.sel.has(k)?CB.sel.delete(k):CB.sel.add(k);b.classList.toggle('on',CB.sel.has(k));cobBuscar()};
+document.querySelector('.cob-ex').onclick=e=>{const a=e.target.closest('[data-ex]');if(!a)return;e.preventDefault();$('cob-q').value=a.dataset.ex;cobBuscar()};
+/* por estado */
+let cobEM=[];
+async function cobEstado(){const d=CB.d,e=Number($('cob-es').value),g=d.general.find(x=>x.e===e);
+  $('cob-ec').innerHTML=d.carriers.map(c=>`<div style="--c:${CC[c.k]||'#888'}"><small>${esc(c.nombre)}</small><b>${nf0(g.por[c.k]||0)}</b></div>`).join('')+`<div style="--c:var(--g)"><small>Total del estado</small><b>${nf0(g.total)}</b></div>`;
+  $('cob-et').innerHTML='<div class="mut" style="padding:8px">Cargando municipios…</div>';
+  try{const r=await cobApi('cobestado',{e});cobEM=r.municipios;cobEstTbl()}catch(er){$('cob-et').innerHTML=`<div class="err">${esc(er.message)}</div>`}}
+function cobEstTbl(){const d=CB.d,f=$('cob-mq').value.trim(),nn=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),L=cobEM.filter(m=>!f||nn(m.m).includes(nn(f))),mx={};
+  d.carriers.forEach(c=>{mx[c.k]=Math.max(1,...cobEM.map(m=>m.por[c.k]||0))});
+  $('cob-et').innerHTML=L.length?`<table class="tbl mc cob-hm"><thead><tr><th>Municipio / alcaldía</th><th>CP</th>${d.carriers.map(c=>`<th>${esc(c.nombre)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${L.map(m=>`<tr><td data-l="Municipio"><b>${esc(tc(m.m))}</b></td><td class="h" data-l="CP">${nf0(m.cps)}</td>${d.carriers.map(c=>{const v=m.por[c.k]||0;return`<td class="h ${v?'':'n0'}" data-l="${esc(c.nombre)}" style="${v?`background:color-mix(in srgb,${CC[c.k]||'#888'} ${Math.round(8+v/mx[c.k]*32)}%,transparent)`:''}">${v?nf0(v):'—'}</td>`}).join('')}<td class="h" data-l="Total"><b>${nf0(m.total)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="mut" style="padding:10px">Ningún municipio coincide.</div>'}
+$('cob-es').onchange=cobEstado;$('cob-mq').oninput=cobEstTbl;
+/* transportadoras */
+function cobTrans(){const d=CB.d;$('cob-cards').innerHTML=d.carriers.map(c=>{const col=CC[c.k]||'#888',mx=c.estados[0]?c.estados[0][1]:1,rt=Object.entries(c.rutas).sort((a,b)=>b[1]-a[1]);
+  return`<div class="card flat cob-cd" style="--c:${col}"><h3>${esc(c.nombre)}${c.pausa?`<span class="cob-t s" title="Rutas con pausa temporal">⚠ ${nf0(c.pausa)} en pausa temporal</span>`:''}</h3><div class="mut" style="font-size:12px">${c.estados.length} estados · ${nf0(c.municipios)} municipios</div>
+   <div class="st"><div><small>Asentamientos</small><b>${nf0(c.asentamientos)}</b></div><div><small>Cód. postales</small><b>${nf0(c.cps)}</b></div><div><small>Municipios</small><b>${nf0(c.municipios)}</b></div><div><small>Estados</small><b>${c.estados.length}</b></div></div>
+   <div class="cob-h">TIEMPO DE ENTREGA (DÍAS)</div>${c.tiempos.map(t=>t.con?`<div class="cob-tm"><div><b>${esc(t.bodega)}</b> <span class="mut">· promedio ${nf(t.prom,1)} d · de ${t.min} a ${t.max} d</span></div><div class="cob-tc">${Object.entries(t.dist).sort((a,b)=>a[0]-b[0]).map(([k,n])=>`<span class="cob-t ${k<=3?'':k<=7?'m':'s'}">${k} d · ${nf0(n)}</span>`).join('')}</div></div>`:`<div class="cob-tm mut"><b>${esc(t.bodega)}</b>: la hoja de la transportadora no trae tiempos de entrega.</div>`).join('')}
+   ${rt.length?`<div class="cob-h">RUTAS</div><div style="display:flex;gap:6px;flex-wrap:wrap">${rt.map(([r,n])=>`<span class="cob-t ${/PAUSA/.test(r)?'s':'n'}">${esc(tc(r))} · ${nf0(n)}</span>`).join('')}</div>`:''}
+   <div class="cob-h">COBERTURA POR ESTADO (ASENTAMIENTOS)</div>${c.estados.map(([e,n])=>`<div class="cob-bar"><span title="${esc(tc(d.estados[e]))}">${esc(tc(d.estados[e]))}</span><span><i style="width:${Math.max(1,n/mx*100)}%"></i></span><span>${nf0(n)}</span></div>`).join('')}
+   ${c.links.length?`<div class="cob-lk">${c.links.map(l=>`<a class="btn sm" href="${esc(l.u)}" target="_blank" rel="noopener noreferrer">${esc(tc(l.t).replace(/^Rastreo /,'Rastreo '))} ↗</a>`).join('')}</div>`:''}</div>`}).join('')}
+/* general */
+function cobGen(){const d=CB.d,mx={};d.carriers.forEach(c=>{mx[c.k]=Math.max(1,...d.general.map(g=>g.por[c.k]||0))});
+  const tot={};d.carriers.forEach(c=>{tot[c.k]=c.asentamientos});
+  $('cob-gen').innerHTML=`<p class="cob-leg">Asentamientos con cobertura por estado y transportadora (suma de todas las hojas). Toca un estado para ver sus municipios.</p><table class="tbl mc cob-hm"><thead><tr><th>Estado</th>${d.carriers.map(c=>`<th>${esc(c.nombre)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${d.general.map(g=>`<tr data-e="${g.e}"><td data-l="Estado"><b>${esc(tc(g.nombre))}</b></td>${d.carriers.map(c=>{const v=g.por[c.k]||0;return`<td class="h ${v?'':'n0'}" data-l="${esc(c.nombre)}" style="${v?`background:color-mix(in srgb,${CC[c.k]||'#888'} ${Math.round(8+v/mx[c.k]*32)}%,transparent)`:''}">${v?nf0(v):'—'}</td>`}).join('')}<td class="h" data-l="Total"><b>${nf0(g.total)}</b></td></tr>`).join('')}<tr class="tot"><td data-l="Estado">TOTAL GENERAL</td>${d.carriers.map(c=>`<td class="h" data-l="${esc(c.nombre)}">${nf0(tot[c.k])}</td>`).join('')}<td class="h" data-l="Total">${nf0(d.total)}</td></tr></tbody></table>`;
+  $('cob-gen').querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-e]');if(!tr)return;$('cob-es').value=tr.dataset.e;CB.tab='estado';cobTab();cobEstado()}}
 /* ---------- calculadora de precios ---------- */
 const CL0={nombre:'',unidades:1,moneda:'mxn',costoUnidad:120,flete:90,entregaDespacho:70,entregaFinal:70,cpa:60,admin:0,fulfillment:0,utilidad:22,pedidosDia:5,objetivo:10000,periodo:'mes'};
 let CL={...CL0};try{Object.assign(CL,JSON.parse(localStorage.getItem('vx_calc')||'{}'))}catch(e){}
@@ -478,7 +571,7 @@ function observe(){document.querySelectorAll('.rv:not(.in)').forEach(x=>io.obser
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}},{passive:true});
 // ---------- moneda: MXN <-> soles ----------
 function curSave(){try{localStorage.setItem('vx_mode',CUR.mode);localStorage.setItem('vx_pen',String(CUR.pen))}catch(e){}ST.mode=CUR.mode;save()}
-function rerender(){({dash:()=>dash(),adm:()=>{},ped:()=>{},ras:()=>{},din:loadDin,net:loadNet,reg:loadReg,calc:calc})[cur]();}
+function rerender(){({dash:()=>dash(),adm:()=>{},ped:()=>{},ras:()=>{},din:loadDin,net:loadNet,reg:loadReg,cob:()=>{},calc:calc})[cur]();}
 function curBtn(){const b=$('cur-btn');if(b)b.textContent=CUR.mode==='pen'?'S/':'MX$'}
 function curUI(){curBtn();$('cur-btn').onclick=()=>$('cur-seg').querySelector('[data-k='+(CUR.mode==='pen'?'mxn':'pen')+']').click();seg('cur-seg',[['pen','Soles S/'],['mxn','Pesos MXN']],CUR.mode,k=>{CUR.mode=k;curBtn();curSave();rerender();toast(k==='pen'?'Mostrando en soles (S/)':'Mostrando en pesos (MXN)')});
   const el=$('cur');el.insertAdjacentHTML('beforeend',`<label title="Soles por cada 1 peso mexicano">1 MXN = S/ <input id="rate" type="number" min="0.001" max="99" step="0.001" value="${CUR.pen}"></label>`);

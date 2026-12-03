@@ -1,10 +1,16 @@
 const auth = require('./_auth');
 const panel = require('./_dropipanel');
+const cob = require('./_cobertura');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!auth.valid(req)) return res.status(401).json({ error: 'Sesión requerida' });
   if (req.method !== 'GET' && !/application\/json/.test(req.headers['content-type'] || '') && req.method !== 'DELETE')
     return res.status(415).json({ error: 'Se espera JSON' });
+  const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (req.method === 'GET' && /^cob/.test(q.a || '')) {
+    try { const r = cob.handle(q); if (r && r.error) return res.status(r.code || 400).json({ error: r.error }); if (r) return res.status(200).json(r); }
+    catch (e) { return res.status(500).json({ error: 'No se pudo leer la cobertura: ' + e.message }); }
+  }
   return panel.handle(req, res);
 };

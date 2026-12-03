@@ -21,6 +21,18 @@ const ck = { cookie: 'vx_s=' + auth.make() };
   r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'cuentas', c: '1' }, body: { n: 9, nombre: 'x' } }); assert.equal(r.code, 400, 'cuenta inválida');
   r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'cuentas', c: '1' }, body: { n: 2, nombre: '' } });
   assert.equal(r.body.cuentas[1].nombre, 'México 2', 'vacío restablece el nombre original');
+  // cobertura (Excel de transportadoras): los totales deben coincidir con las hojas originales
+  r = await call(dropi, { query: { a: 'cob' } }); assert.equal(r.code, 401, 'cobertura requiere sesión');
+  r = await call(dropi, { headers: ck, query: { a: 'cob' } }); assert.equal(r.code, 200);
+  const tot = Object.fromEntries(r.body.carriers.map((c) => [c.k, c.asentamientos]));
+  assert.deepEqual(tot, { afimex: 7755, ampm: 8257, coordi: 16501, tiui: 11656, veloces: 1458, quality: 81263 }, 'asentamientos por transportadora');
+  assert.equal(r.body.total, 126890, 'total general'); assert.equal(r.body.general.find((g) => g.nombre === 'NUEVO LEÓN').total, 11466, 'Nuevo León');
+  assert.equal(r.body.carriers.find((c) => c.k === 'ampm').pausa, 1450, 'AMPM pausa temporal');
+  r = await call(dropi, { headers: ck, query: { a: 'cobbuscar', q: '31000' } }); assert.equal(r.code, 200); assert.ok(r.body.total > 0 && r.body.grupos[0].cp === 31000, 'buscar por CP');
+  r = await call(dropi, { headers: ck, query: { a: 'cobbuscar', q: 'polanco', c: 'coordi' } }); assert.ok(r.body.grupos.every((g) => g.cov.every((v) => v.k === 'coordi')), 'filtro de transportadora');
+  r = await call(dropi, { headers: ck, query: { a: 'cobbuscar' } }); assert.equal(r.body.vacio, true, 'sin criterio no recorre todo');
+  r = await call(dropi, { headers: ck, query: { a: 'cobestado', e: '99' } }); assert.equal(r.code, 400, 'estado inválido');
+  r = await call(dropi, { headers: ck, query: { a: 'cobestado', e: '20' } }); assert.ok(r.body.municipios.length > 10 && r.body.estado === 'CIUDAD DE MÉXICO');
   for (const a of ['prov', 'huella', 'gest', 'cuentas', 'retiros', 'registro']) { r = await call(dropi, { headers: ck, query: { a, c: '1' } }); assert.equal(r.code, 200, a); }
   r = await call(dropi, { headers: { ...ck, 'content-type': 'application/json' }, method: 'POST', query: { a: 'retiros', c: '1' }, body: { banco: 'X', monto: 100, comision: 5 } });
   assert.equal(r.body.retiros[0].neta, 95); // separado por cuenta
