@@ -548,6 +548,22 @@ async function route(req, res, q) {
         return json(res, 502, { error: (e.message || 'Error de red') + '. No se pudo confirmar si Dropi creó el pedido: revíselo en Resumen antes de reenviar.', incierto: true });
       }
     }
+    if (a === 'crearestado') { // estado REAL en Dropi de los pedidos subidos desde VELTRIX (se consulta en vivo, sin caché)
+      const hist = await store.get('settings', key('ordenes'), []);
+      const ids = hist.filter((h) => h.id && !h.demo && h.status !== 'enviando').map((h) => String(h.id)).slice(0, 100);
+      const found = new Map(); let error = '';
+      if (ids.length && !(DEMO() && !process.env[S().tokenVar])) {
+        try {
+          for (let start = 0; start < 300 && found.size < ids.length; start += PAGE) {
+            const page = rows(await dropi(`/integrations/orders/myorders?result_number=${PAGE}&start=${start}`));
+            for (const o of page) if (ids.includes(String(o.id))) found.set(String(o.id), o);
+            if (page.length < PAGE) break;
+          }
+        } catch (e) { error = e.message; }
+        if (found.size < ids.length && S().cache.data) for (const o of S().cache.data) if (ids.includes(String(o.id)) && !found.has(String(o.id))) found.set(String(o.id), o);
+      }
+      return json(res, 200, { ts: Date.now(), error: error || undefined, estados: ids.map((id) => { const o = found.get(id); if (!o) return { id, estado: null }; const x = slim(o); return { id, estado: x.estado || 'SIN ESTADO', grupo: x.grupo, guia: x.guia, transp: x.transp, mov: x.mov }; }) });
+    }
     if (a === 'colores') { // color personalizado por estado (por cuenta)
       const cur = await store.get('settings', key('colores'), {});
       if (req.method === 'POST') {

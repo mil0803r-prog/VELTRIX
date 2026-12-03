@@ -229,7 +229,7 @@ function npSum(){
    <div class="kv" style="margin-top:6px"><span>Transportadora</span><b>${cs?esc(cs.name):'Automática'}</b></div><div class="kv"><span>Pago</span><b>${NP.rate_type==='CON RECAUDO'?'Contra entrega':'Pago anticipado'}</b></div>
    ${e.length?`<div class="err" style="margin-top:12px;font-size:12px"><b>Para enviar falta:</b><br>${e.slice(0,8).map(x=>'• '+esc(x)).join('<br>')}</div>`:'<p class="pos" style="margin:12px 0 0;font-weight:600">✓ Datos completos</p>'}
    <label class="row" style="margin-top:12px;align-items:flex-start;gap:8px"><input type="checkbox" id="npok" ${NP.ok?'checked':''} style="margin-top:3px"><span style="font-size:12px">Revisé los datos. Entiendo que esto <b>crea un pedido real en Dropi</b> que se enviará al cliente.</span></label>
-   <button class="btn pri" id="npgo" style="width:100%;margin-top:12px;padding:12px" ${e.length||!NP.ok?'disabled':''}>${I('send')} Enviar al cliente</button><div id="nperr"></div>`;
+   <button class="btn pri" id="npgo" style="width:100%;margin-top:12px;padding:12px" ${e.length||!NP.ok?'disabled':''}>${I('send')} Enviar a Dropi</button><div id="nperr"></div>`;
   $('npok').onchange=ev=>{NP.ok=ev.target.checked;npSum()};$('npgo').onclick=()=>npEnviar(false);const bg=$('npbar-g');if(bg){bg.textContent=mx(gan);bg.className=gan>=0?'pos':'neg'}}
 /* --- columna 2: tipo de pago y transportadoras --- */
 function carrDraw(){
@@ -330,18 +330,33 @@ async function npEnviar(forzar){
   try{const r=await post('crear',body);NP.res=r.orden;nuevo()}
   catch(e){
     if(e.data&&e.data.duplicado&&!forzar&&confirm(e.message+'\n\n¿Enviarlo de todos modos?'))return npEnviar(true);
-    b.disabled=false;b.innerHTML=I('send')+' Enviar al cliente';$('nperr').innerHTML=`<div class="err" style="margin-top:10px">${esc(e.message)}</div>`}}
+    b.disabled=false;b.innerHTML=I('send')+' Enviar a Dropi';$('nperr').innerHTML=`<div class="err" style="margin-top:10px">${esc(e.message)}</div>`}}
+
+/* --- estado real de Dropi en vivo para los pedidos subidos (se actualiza solo cada 15 s y al volver a la pestaña) --- */
+const estCls=t=>{const s=nrm(t);return /CANCEL|ANULAD/.test(s)?'r':/DEVOL|RECHAZ|NOVEDAD/.test(s)?'r':/ENTREGAD|CUMPLID/.test(s)?'g':/PENDIENTE|CONFIRMACION|GENERAD|PREPARAD/.test(s)?'a':'b'};
+let HSBUSY=false,HSTIMER=null;
+async function histRefresh(){
+  if(HSBUSY||!$('hs-ref'))return;HSBUSY=true;const live=$('hs-live');if(live)live.textContent='actualizando…';
+  try{const r=await api('crearestado');
+    (r.estados||[]).forEach(x=>{document.querySelectorAll('[data-oid="'+CSS.escape(x.id)+'"]').forEach(td=>{
+      td.innerHTML=x.estado?`<span class="chip ${estCls(x.estado)}" title="${esc((x.mov?x.mov+' · ':'')+(x.transp||'')+(x.guia?' · guía '+x.guia:''))}">${esc(x.estado)}</span>`:'<span class="chip a" title="Dropi aún no lo lista">No aparece aún en Dropi</span>'})});
+    if(live)live.textContent=r.error?'sin conexión con Dropi ('+r.error+')':'● en vivo · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+  catch(e){if(live)live.textContent='no se pudo actualizar: '+e.message}
+  HSBUSY=false}
+function histWire(){const b=$('hs-ref');if(!b)return;b.onclick=histRefresh;histRefresh();clearInterval(HSTIMER);HSTIMER=setInterval(()=>{if(!document.hidden&&$('hs-ref'))histRefresh()},15000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)histRefresh()});
+addEventListener('focus',()=>histRefresh());
 async function nuevo(){
   await loadFav();await geoDeps();try{CAR=(await api('transportadoras')).transportadoras}catch(e){CAR=[]}let hist=[],demo=false;try{const h=await api('crear');hist=h.ordenes;demo=h.demo}catch(e){}
-  const histHTML=`<div class="card flat sec"><div class="hd"><h3>${I('clock')} Pedidos subidos desde VELTRIX</h3><span class="sp"></span><small>${hist.length} registros · sin datos del cliente</small></div>
-   <div class="scroll"><table class="tbl mc"><thead><tr><th>Fecha</th><th>ID Dropi</th><th>Estado</th><th>Productos</th><th>Total estimado</th><th>Pago</th><th>Resultado</th></tr></thead><tbody>
-   ${hist.map(h=>`<tr><td>${esc(h.fecha)}</td><td><span class="mono">${esc(h.id||'—')}</span></td><td>${esc(h.estado)}</td><td style="white-space:normal">${h.items.map(i=>esc(i.q+'× '+i.n)).join(', ')}</td><td>${mx(h.total)} <span class="mut">≈ ${penTxt(h.total)}</span></td><td>${h.rate==='CON RECAUDO'?'Contra entrega':'Pago anticipado'}</td>
+  const histHTML=`<div class="card flat sec"><div class="hd"><h3>${I('clock')} Pedidos subidos desde VELTRIX</h3><span class="sp"></span><small>${hist.length} registros · sin datos del cliente · <span id="hs-live" class="mut">estado real de Dropi</span></small><button type="button" class="btn sm" id="hs-ref" style="margin-left:8px">Actualizar</button></div>
+   <div class="scroll"><table class="tbl mc"><thead><tr><th>Fecha</th><th>ID Dropi</th><th>Estado en Dropi</th><th>Productos</th><th>Total estimado</th><th>Pago</th><th>Resultado</th></tr></thead><tbody>
+   ${hist.map(h=>`<tr><td>${esc(h.fecha)}</td><td><span class="mono">${esc(h.id||'—')}</span></td><td data-oid="${esc(h.id||'')}">${h.demo?'<span class="chip">Simulado</span>':h.id?'<span class="chip">Consultando…</span>':h.status==='incierto'?'<span class="chip a">Verificar en Dropi</span>':'<span class="chip">Enviando…</span>'}</td><td style="white-space:normal">${h.items.map(i=>esc(i.q+'× '+i.n)).join(', ')} <span class="mut">· ${esc(h.estado)}</span></td><td>${mx(h.total)} <span class="mut">≈ ${penTxt(h.total)}</span></td><td>${h.rate==='CON RECAUDO'?'Contra entrega':'Pago anticipado'}</td>
    <td>${h.demo?'<span class="chip">SIMULADO</span>':h.status==='creado'?'<span class="chip g">Creado</span>':h.status==='incierto'?'<span class="chip a">Verificar en Dropi</span>':'<span class="chip b">Enviando…</span>'}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">Todavía no ha subido pedidos desde aquí</td></tr>'}</tbody></table></div></div>`;
   if(NP&&NP.res){const r=NP.res;
     view.innerHTML=`<div class="card flat" style="text-align:center;padding:30px"><div style="font-size:42px">✅</div><h2 style="margin:6px 0">${r.demo?'Pedido simulado':'Pedido creado en Dropi'}</h2>
      <p class="mut">${r.demo?'Modo demostración: <b>no se envió nada</b> a Dropi.':'Dropi lo registró y la transportadora lo recogerá según su proceso.'}</p><p>ID: <span class="chip b mono" style="font-size:14px">${esc(r.id||'sin id devuelto')}</span> · Total estimado ${mx(r.total)} (≈ ${penTxt(r.total)}) + flete</p>
      <p style="margin-top:16px"><button class="btn pri" id="npnew">Crear otra orden</button></p></div>${histHTML}${foot(0,Date.now())}`;
-    $('npnew').onclick=()=>{NP=npNew();nuevo()};return}
+    $('npnew').onclick=()=>{NP=npNew();nuevo()};histWire();return}
   if(!NP)NP=npNew();
   const T=(k,l,o={})=>`<label class="fl"><span class="${o.req?'req':''}">${l}</span><input data-k="${k}" value="${esc(NP[k])}" ${o.type?`type="${o.type}"`:''} ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.mode?`inputmode="${o.mode}"`:''} autocomplete="off"></label>`;
   view.innerHTML=`${demo?'<div class="err" style="background:var(--p-nov);color:var(--p-novt)">Modo demostración: esta cuenta no tiene token, los pedidos se <b>simulan</b> y no se envían a Dropi.</div>':''}
@@ -367,7 +382,7 @@ async function nuevo(){
   $('np-notes').onchange=e=>{NP.notasOn=e.target.checked;$('np-notes-box').style.display=e.target.checked?'':'none'};
   $('np-fp').onclick=async()=>{let t=String(NP.phone).replace(/\D/g,'');if(t.length<8)return modal('<p class="mut">Escriba primero el teléfono del cliente.</p>');
     try{const r=await huellaGet(t),h=r.huella,c=SEMC[r.estado];modal(`<h3>Huella digital del cliente</h3><p><span class="es ${c[0]}">${c[1]}</span></p><p style="margin:10px 0">${esc(r.motivos.join(' · ')||'Sin alertas')}</p><div class="k5">${kpi('Pedidos antes',h.total)}${kpi('Entregados',h.entregados,'','pos')}${kpi('Devueltos',h.devoluciones,'','neg')}${kpi('Cancelados',h.cancelados)}</div><p class="mut" style="font-size:12px;margin-top:12px">Reglas automáticas con el historial de este teléfono, la dirección escrita, los productos y la zona. No es inteligencia artificial.</p>`)}catch(e){modal(`<div class="err">${esc(e.message)}</div>`)}};
-  cityDraw();pmodeDraw();npCart();carrDraw();origDraw();npSum();hsDraw();if(NP.phone)huellaAuto();
+  cityDraw();pmodeDraw();npCart();carrDraw();origDraw();npSum();hsDraw();if(NP.phone)huellaAuto();histWire();
 }
 
 /* ================= ARRANQUE (independiente de Admin Dropi: no lee pedidos ni usa periodos) ================= */
