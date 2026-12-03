@@ -10,7 +10,7 @@ const ck = { cookie: 'vx_s=' + auth.make() };
   let r = await call(dropi, { query: { a: 'data' } }); assert.equal(r.code, 401, 'sin sesión → 401');
   r = await call(dropi, { headers: { cookie: 'vx_s=1.abc' }, query: { a: 'data' } }); assert.equal(r.code, 401, 'cookie falsa → 401');
   assert.ok(auth.checkPass('pw') && !auth.checkPass('x'));
-  for (const c of [1, 2, 3]) {
+  for (const c of [1, 2, 3, 4]) {
     r = await call(dropi, { headers: ck, query: { a: 'data', c: String(c), d: 'all' } });
     assert.equal(r.code, 200); const k = r.body.kpis;
     assert.equal(k.entregados + k.devueltos + k.cancelados + k.novedad + k.proceso, k.total, 'grupos suman el total (cuenta ' + c + ')');

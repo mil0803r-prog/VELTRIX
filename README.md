@@ -23,6 +23,7 @@ Guía para agregar otro país: [`docs/PLANTILLA-PANEL-PAIS.md`](docs/PLANTILLA-P
 | `DROPI_TOKEN` | Cuenta 1 · México (token de **integración** de Dropi) |
 | `DROPI_TOKEN_2` | Cuenta 2 · México 2 |
 | `DROPI_TOKEN_3` | Cuenta 3 · México 3 |
+| `DROPI_TOKEN_4` | Cuenta 4 · México 4 (otro usuario de Dropi México) |
 | `VELTRIX_MXN_PEN` | Opcional: tasa inicial de soles por 1 peso mexicano (por defecto 0.20). Se edita desde el tablero. |
 | `DROPI_API_BASE_<n>` | Opcional: otra base de API para la cuenta n |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Guardar retiros, favoritos, gestión y registro diario (sin esto usa memoria y se pierde) |

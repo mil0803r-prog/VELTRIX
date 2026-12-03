@@ -10,7 +10,9 @@ const DEMO = () => process.env.VELTRIX_DEMO === '1';
 
 // Datos por pais. Para otro pais: cambiar/agregar fila aqui + CTAS + variable en Vercel.
 const MX = { pais: 'México', mon: 'MXN', sym: '$', dec: 2, wa: '52', base: 'https://api.dropi.mx' };
-const META = { 1: { ...MX }, 2: { ...MX, pais: 'México 2' }, 3: { ...MX, pais: 'México 3' } };
+// Para sumar otro usuario de Dropi México: sube NCTA y crea DROPI_TOKEN_<n> en Vercel.
+const NCTA = 4, IDS = Array.from({ length: NCTA }, (_, i) => i + 1);
+const META = Object.fromEntries(IDS.map((n) => [n, n === 1 ? { ...MX } : { ...MX, pais: 'México ' + n }]));
 // Conversion de pesos (MXN) a soles (PEN): valor editable desde el tablero; este es el inicial.
 const DEF_PEN = () => Number(process.env.VELTRIX_MXN_PEN) || 0.2;
 const tokenVar = (n) => (n === 1 ? 'DROPI_TOKEN' : 'DROPI_TOKEN_' + n);
@@ -20,7 +22,7 @@ const mk = (n) => ({
   suf: n === 1 ? '' : String(n),
   cache: { ts: 0, data: null },
 });
-const CTAS = { 1: mk(1), 2: mk(2), 3: mk(3) };
+const CTAS = Object.fromEntries(IDS.map((n) => [n, mk(n)]));
 const S = () => als.getStore();
 
 const TTL = 120000, MAX_ORDERS = 4000, PAGE = 100;
@@ -345,7 +347,7 @@ const json = (res, code, body) => { res.status(code).json(body); };
 
 async function names() {
   const saved = await store.get('settings', 'nombres', {});
-  return [1, 2, 3].map((n) => ({
+  return IDS.map((n) => ({
     n, nombre: saved[n] || META[n].pais, pais: META[n].pais, mon: META[n].mon, sym: META[n].sym, dec: META[n].dec, wa: META[n].wa,
     base: CTAS[n].base.replace(/^https?:\/\//, ''), conectada: !!process.env[tokenVar(n)] || DEMO(),
   }));
@@ -620,7 +622,7 @@ async function route(req, res, q) {
 
 async function handle(req, res) {
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
-  const c = { 1: 1, 2: 2, 3: 3 }[Number(q.c)] || 1;
+  const c = CTAS[Number(q.c)] ? Number(q.c) : 1;
   return als.run(CTAS[c], () => route(req, res, q));
 }
 
