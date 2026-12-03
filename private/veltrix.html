@@ -124,6 +124,12 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 .cob-tm{font-size:12px;padding:5px 0}.cob-tc{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.cob-lk{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.cob-lk a{text-decoration:none}
 .cob-hm td.h{font-variant-numeric:tabular-nums}.cob-hm tr.tot td{font-weight:700;border-top:2px solid var(--line)}.cob-hm td.n0{color:var(--mut)}.cob-hm tbody tr{cursor:pointer}
 @media(max-width:1100px){.cob-cards{grid-template-columns:1fr}}
+.sem-f{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr)}.sem-f2{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:10px 0}.sem-sl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}.sem-sl input{width:160px;accent-color:var(--g,#16a34a)}
+.sem-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}.sem-tile{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card,#fff);font:inherit;color:inherit;cursor:pointer}div.sem-tile{cursor:default}.sem-tile b{font-size:26px;line-height:1}.sem-tile span{font-size:12px;color:var(--mut)}
+.sem-tile.g{border-color:#16a34a66}.sem-tile.g b{color:#16a34a}.sem-tile.y{border-color:#d9a40066}.sem-tile.y b{color:#d9a400}.sem-tile.r{border-color:#dc262666}.sem-tile.r b{color:#dc2626}.sem-tile.on{box-shadow:0 0 0 2px currentColor inset}
+.sem-cap{font-weight:600;font-size:13px;margin:14px 0 8px}.sem-bars{display:grid;gap:5px;margin-bottom:16px}.sem-r{display:grid;grid-template-columns:130px 1fr 62px;gap:10px;align-items:center;font-size:12.5px}.sem-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sem-v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.sem-b{position:relative;height:14px;border-radius:7px;background:var(--line);overflow:hidden}.sem-b i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}.sem-b i.g{background:#16a34a}.sem-b i.y{background:#eab308}.sem-b i.r{background:#dc2626}.sem-b u{position:absolute;top:0;bottom:0;width:1.5px;background:#0006}
+@media(max-width:820px){.cob-sf.sem-f{grid-template-columns:1fr}.sem-sum{grid-template-columns:1fr 1fr}.sem-r{grid-template-columns:90px 1fr 52px}.sem-sl input{width:110px}}
 @media(max-width:820px){.cob-sf2{grid-template-columns:1fr}.cob-sf{grid-template-columns:1fr 1fr}.cob-sf input{grid-column:1/-1}.cob-sf button{grid-column:1/-1}.cob-cv{grid-template-columns:1fr}.cob-cd .st{grid-template-columns:1fr 1fr}.cob-ec{grid-template-columns:1fr 1fr}.cob-bar{grid-template-columns:90px 1fr auto}}
 .ia-fab{position:fixed;right:26px;bottom:26px;z-index:60;display:flex;align-items:center;gap:9px;height:52px;padding:0 20px 0 16px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;font:inherit;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 16px 32px -10px rgba(4,120,87,.75),0 0 0 0 rgba(16,185,129,.45);animation:ia-pulse 2.8s infinite;transition:transform .2s}.ia-fab:hover{transform:translateY(-2px)}.ia-fab:active{transform:scale(.95)}.ia-fab svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}.ia-fab[aria-expanded=true]{animation:none}
 @keyframes ia-pulse{0%{box-shadow:0 16px 32px -10px rgba(4,120,87,.75),0 0 0 0 rgba(16,185,129,.45)}70%,100%{box-shadow:0 16px 32px -10px rgba(4,120,87,.75),0 0 0 14px rgba(16,185,129,0)}}
@@ -222,6 +228,13 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
      <div class="cob-sf ia-rf"><select id="rk-b" aria-label="Bodega"><option value="VALLE MÉXICO">Desde Valle de México</option><option value="MTY">Desde Monterrey</option><option value="GDL">Desde Guadalajara</option></select><select id="rk-c" aria-label="Transportadora"><option value="">Todas las transportadoras</option></select><select id="rk-o" aria-label="Orden"><option value="tiempo">Más rápidos primero</option><option value="cobertura">Más cobertura primero</option></select><label class="ia-ck"><input type="checkbox" id="rk-m" checked> Solo con buena cobertura (300+ colonias)</label></div>
      <div id="rk-t"></div></div>
    </div>
+   <div id="cob-p-sem" hidden>
+     <p class="cob-leg">Torre logística: días promedio de entrega por estado y transportadora. <span class="cob-t">Verde ≤3 días</span> <span class="cob-t m">Amarillo 4–5</span> <span class="cob-t s">Rojo 6+</span> <span class="cob-t n">s/d sin tiempo</span></p>
+     <div class="cob-sf sem-f"><select id="sm-b" aria-label="Bodega"><option value="VALLE MÉXICO">Desde Valle de México</option><option value="MTY">Desde Monterrey</option><option value="GDL">Desde Guadalajara</option></select><select id="sm-c" aria-label="Transportadora"><option value="">Todas las transportadoras</option></select><select id="sm-o" aria-label="Orden"><option value="tiempo">Más rápidos primero</option><option value="cobertura">Más cobertura primero</option><option value="nombre">Por nombre</option></select><input id="sm-q" type="search" placeholder="Buscar estado…" aria-label="Buscar estado"></div>
+     <div class="sem-f2"><div class="seg" id="sm-col" aria-label="Semáforo"></div><label class="sem-sl">Máximo de días: <b id="sm-dv">15</b><input type="range" id="sm-d" min="1" max="15" step="0.5" value="15"></label><label class="ia-ck"><input type="checkbox" id="sm-m"> Solo con 300+ colonias</label></div>
+     <div id="sm-sum" class="sem-sum"></div>
+     <div id="sm-ch" class="sem-ch"></div>
+     <div id="sm-t"></div></div>
    <div id="cob-p-trans" hidden><div class="cob-cards" id="cob-cards"></div></div>
    <div id="cob-p-gen" hidden><div class="card flat"><div id="cob-gen"></div></div></div>
   </section>
@@ -451,10 +464,10 @@ async function loadCob(){
     $('cob-ch').innerHTML=d.carriers.map(c=>`<button type="button" class="cob-ch" data-k="${c.k}" style="--c:${CC[c.k]||'#888'}"><i></i>${esc(c.nombre)}</button>`).join('');
     const lk=(d.linksResumen||[])[0];$('cob-src').innerHTML=`Fuente: ${esc(d.fuente)} · actualizado ${esc(d.generado)}`+(lk?` · <a href="${esc(lk.u)}" target="_blank" rel="noopener noreferrer">Carpeta de información en Drive</a>`:'');
     $('cob-k').innerHTML=[['Asentamientos con cobertura',nf0(d.total),'colonias × transportadora'],['Transportadoras',d.carriers.length,d.carriers.map(c=>c.nombre).join(' · ')],['Códigos postales',nf0(d.cpsUnicos),'con al menos una transportadora'],['Estados',d.estados.length,nf0(d.municipiosTotal)+' municipios o alcaldías']].map(([l,v,s],i)=>`<div class="card kpi" style="--i:${i}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join('');
-    seg('cob-tabs',[['buscar','Buscar'],['estado','Estado'],['trans','Empresas'],['gen','General'],['ia','Ranking']],CB.tab,k=>{CB.tab=k;cobTab()});
+    seg('cob-tabs',[['buscar','Buscar'],['estado','Estado'],['trans','Empresas'],['gen','General'],['sem','Torre'],['ia','Ranking']],CB.tab,k=>{CB.tab=k;cobTab()});
     cobTrans();cobGen();cobEstado()}
   cobTab()}
-function cobTab(){if(CB.tab==='ia'&&CB.d)rkInit();['buscar','estado','trans','gen','ia'].forEach(k=>{$('cob-p-'+k).hidden=CB.tab!==k});const el=$('cob-tabs');el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===CB.tab));if(typeof seg.move==='function')try{seg.move(el)}catch(e){}}
+function cobTab(){if(CB.tab==='ia'&&CB.d)rkInit();if(CB.tab==='sem'&&CB.d)semInit();['buscar','estado','trans','gen','sem','ia'].forEach(k=>{$('cob-p-'+k).hidden=CB.tab!==k});const el=$('cob-tabs');el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===CB.tab));if(typeof seg.move==='function')try{seg.move(el)}catch(e){}}
 const cbT=(v,j,c)=>{const b=(c.tiempos[j]||{}).bodega||'',lb=BOD[b]||b;if(v===null||v===undefined)return`<span class="cob-t n" title="${esc(b)}">${esc(lb)}: s/d</span>`;const cls=typeof v!=='number'?'n':v<=3?'':v<=7?'m':'s';return`<span class="cob-t ${cls}" title="${esc(b)}">${esc(lb)} ${esc(v)}${typeof v==='number'?'d':''}</span>`};
 function cobCard(g){const cars=Object.fromEntries(CB.d.carriers.map(c=>[c.k,c])),ts=g.cov.map(v=>typeof v.t[0]==='number'?v.t[0]:null).filter(v=>v!==null),mn=ts.length>1?Math.min(...ts):null,uniq=mn!==null&&ts.filter(v=>v===mn).length===1;
   return`<div class="cob-g"><div class="cob-gh"><b>${esc(tc(g.c))}</b><span>CP ${String(g.cp).padStart(5,'0')} · ${esc(tc(g.m))}, ${esc(tc(g.e))}</span></div><div class="cob-cv">${g.cov.sort((a,b)=>(a.t[0]??99)-(b.t[0]??99)).map(v=>{const c=cars[v.k];return`<div class="cob-c ${v.w?'wr':''}" style="--c:${CC[v.k]||'#888'}"><b>${esc(c.nombre)}</b>${v.t.map((x,j)=>cbT(x,j,c)).join('')}${v.r?`<span class="cob-rt">${esc(v.w?'⚠ '+v.r:v.r)}</span>`:''}${uniq&&v.t[0]===mn?'<span class="cob-fast">Más rápida</span>':''}</div>`}).join('')}</div></div>`}
@@ -516,6 +529,31 @@ function iaInit(){if(iaInit.d)return;iaInit.d=1;iaHello();
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ia-pan').hidden)iaToggle(false)})}
 function iaHello(){iaAdd('a',mdl('Hola, soy tu asistente de cobertura. Conozco las 126.890 colonias con recaudo de Afimex, AMPM, Coordi, Tiui, GoFast/Veloces y Quality Post, con sus días de entrega.\nPregúntame lo que necesites para lanzar tu campaña, por ejemplo en qué estados entregan más rápido o si llegan a un código postal.'))}
 function iaToggle(on){const p=$('ia-pan'),f=$('ia-fab');on=on===undefined?p.hidden:on;p.hidden=!on;f.setAttribute('aria-expanded',on);if(on){setTimeout(()=>$('ia-q').focus({preventScroll:true}),60)}else f.focus({preventScroll:true})}
+/* ===== Semáforo / torre logística ===== */
+const SEMC=v=>v===null||v===undefined?'n':v<=3?'':v<=5?'m':'s';
+const SEMK=v=>v===null||v===undefined?'n':v<=3?'g':v<=5?'y':'r';
+let SM={col:'all',data:null,bod:null};
+function semInit(){if(semInit.d){return semLoad(false)}semInit.d=1;$('sm-c').innerHTML='<option value="">Todas las transportadoras</option>'+CB.d.carriers.map(c=>`<option value="${c.k}">${esc(c.nombre)}</option>`).join('');
+  seg('sm-col',[['all','Todos'],['g','Verde'],['y','Amarillo'],['r','Rojo']],SM.col,k=>{SM.col=k;semDraw()});
+  $('sm-b').onchange=()=>semLoad(true);['sm-c','sm-o','sm-m'].forEach(i=>$(i).onchange=semDraw);$('sm-q').oninput=semDraw;
+  $('sm-d').oninput=()=>{$('sm-dv').textContent=$('sm-d').value>=15?'sin tope':$('sm-d').value;semDraw()};semLoad(true)}
+async function semLoad(force){const b=$('sm-b').value;if(!force&&SM.data&&SM.bod===b)return;$('sm-t').innerHTML='<div class="mut" style="padding:8px">Calculando…</div>';
+  try{const r=await cobApi('cobrank',{bodega:b,c:'',orden:'tiempo',min:0,limite:40});SM.data=r.estados;SM.bod=b;semDraw()}catch(er){$('sm-t').innerHTML=`<div class="err">${esc(er.message)}</div>`}}
+function semDraw(){if(!SM.data)return;const car=$('sm-c').value,o=$('sm-o').value,q=norm0($('sm-q').value),mx=Number($('sm-d').value),min=$('sm-m').checked?300:0;
+  const cols=CB.d.carriers.filter(c=>!car||c.k===car);
+  let L=SM.data.map(e=>{const por=Object.fromEntries(e.transportadoras.map(t=>[t.k,t]));const v=car?(por[car]?por[car].promedioDias:null):e.promedioDias;const n=car?(por[car]?por[car].asentamientos:0):e.asentamientos;return{e,por,v,n}}).filter(x=>x.n>0);
+  const base=L; // para los contadores del semáforo (antes de filtrar por color)
+  L=L.filter(x=>x.n>=min&&(!q||norm0(x.e.estado).includes(q))&&(mx>=15||(x.v!==null&&x.v<=mx)));
+  const cnt={g:0,y:0,r:0,n:0};L.forEach(x=>cnt[SEMK(x.v)]++);
+  if(SM.col!=='all')L=L.filter(x=>SEMK(x.v)===SM.col);
+  L.sort(o==='cobertura'?(a,b)=>b.n-a.n:o==='nombre'?(a,b)=>a.e.estado.localeCompare(b.e.estado,'es'):(a,b)=>(a.v??99)-(b.v??99)||b.n-a.n);
+  const tile=(k,lab,c)=>`<button type="button" class="sem-tile ${k}${SM.col===k?' on':''}" data-k="${k}"><b>${cnt[c]}</b><span>${lab}</span></button>`;
+  $('sm-sum').innerHTML=tile('g','estados en verde (≤3 días)','g')+tile('y','en amarillo (4–5 días)','y')+tile('r','en rojo (6+ días)','r')+`<div class="sem-tile n"><b>${cnt.n}</b><span>sin tiempo en el Excel</span></div>`;
+  $('sm-sum').querySelectorAll('button').forEach(b=>b.onclick=()=>{SM.col=SM.col===b.dataset.k?'all':b.dataset.k;$('sm-col').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===SM.col));semDraw()});
+  const top=Math.max(8,...L.map(x=>x.v||0));
+  $('sm-ch').innerHTML=L.length?`<div class="sem-cap">Días promedio por estado${car?' · '+esc(cbn(car)):''} <span class="mut">(líneas: 3 y 5 días)</span></div><div class="sem-bars">${L.map(x=>`<div class="sem-r"><span class="sem-n" title="${esc(tc(x.e.estado))}">${esc(tc(x.e.estado))}</span><div class="sem-b"><i class="${SEMK(x.v)}" style="width:${x.v===null?0:Math.max(2,x.v/top*100)}%"></i><u style="left:${3/top*100}%"></u><u style="left:${5/top*100}%"></u></div><span class="sem-v">${x.v===null?'s/d':nf(x.v,1)+' d'}</span></div>`).join('')}</div>`:'';
+  $('sm-t').innerHTML=L.length?`<table class="tbl mc cob-hm"><thead><tr><th>Estado</th><th>Promedio</th>${cols.map(c=>`<th>${esc(c.nombre)}</th>`).join('')}<th>Colonias</th></tr></thead><tbody>${L.map(x=>`<tr><td data-l="Estado"><b>${esc(tc(x.e.estado))}</b></td><td class="h" data-l="Promedio"><span class="cob-t ${SEMC(x.v)}">${x.v===null?'s/d':nf(x.v,1)+' d'}</span></td>${cols.map(c=>{const t=x.por[c.k];return`<td class="h" data-l="${esc(c.nombre)}">${t?`<span class="cob-t ${SEMC(t.promedioDias)}" title="${nf0(t.asentamientos)} colonias">${t.promedioDias===null?'s/d':nf(t.promedioDias,1)+' d'}</span>`:'<span class="n0">—</span>'}</td>`}).join('')}<td class="h" data-l="Colonias">${nf0(x.n)}</td></tr>`).join('')}</tbody></table>`:'<div class="mut" style="padding:10px">Ningún estado cumple los filtros.</div>'}
+function norm0(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
 function rkInit(){if(rkInit.d)return;rkInit.d=1;$('rk-c').innerHTML='<option value="">Todas las transportadoras</option>'+CB.d.carriers.map(c=>`<option value="${c.k}">${esc(c.nombre)}</option>`).join('');
   ['rk-b','rk-c','rk-o','rk-m'].forEach(i=>{$(i).onchange=cobRank});cobRank()}
 async function cobRank(){const b=$('rk-b').value,c=$('rk-c').value,o=$('rk-o').value,m=$('rk-m').checked?300:0;$('rk-t').innerHTML='<div class="mut" style="padding:8px">Calculando…</div>';
