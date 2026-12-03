@@ -81,7 +81,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 #k ul{list-style:none;margin:0;padding:8px;max-height:46vh;overflow:auto}
 #k li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;cursor:pointer;font-weight:600}#k li.sel{background:var(--gsoft);color:var(--g2)}#k li small{margin-left:auto;color:var(--mut);font-weight:500}
 #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);background:var(--text);color:var(--bg);padding:11px 20px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:.4s var(--ease);z-index:70}#toast.on{opacity:1;transform:translate(-50%,0)}
-.totop{position:fixed;right:26px;bottom:26px;width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;cursor:pointer;box-shadow:0 14px 28px -8px rgba(4,120,87,.7);opacity:0;transform:translateY(20px) scale(.8);pointer-events:none;transition:.4s var(--ease);z-index:35;display:grid;place-items:center}.totop.on{opacity:1;transform:none;pointer-events:auto}.totop svg{transform:rotate(180deg)}
+.totop{position:fixed;right:32px;bottom:92px;width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;cursor:pointer;box-shadow:0 14px 28px -8px rgba(4,120,87,.7);opacity:0;transform:translateY(20px) scale(.8);pointer-events:none;transition:.4s var(--ease);z-index:35;display:grid;place-items:center}.totop.on{opacity:1;transform:none;pointer-events:auto}.totop svg{transform:rotate(180deg)}
 @media(max-width:1180px){.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-row{grid-template-columns:1fr}}
 @media(max-width:1100px){.cur label{display:none}}
 /* calculadora */
@@ -125,6 +125,13 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 .cob-hm td.h{font-variant-numeric:tabular-nums}.cob-hm tr.tot td{font-weight:700;border-top:2px solid var(--line)}.cob-hm td.n0{color:var(--mut)}.cob-hm tbody tr{cursor:pointer}
 @media(max-width:1100px){.cob-cards{grid-template-columns:1fr}}
 @media(max-width:820px){.cob-sf2{grid-template-columns:1fr}.cob-sf{grid-template-columns:1fr 1fr}.cob-sf input{grid-column:1/-1}.cob-sf button{grid-column:1/-1}.cob-cv{grid-template-columns:1fr}.cob-cd .st{grid-template-columns:1fr 1fr}.cob-ec{grid-template-columns:1fr 1fr}.cob-bar{grid-template-columns:90px 1fr auto}}
+.ia-fab{position:fixed;right:26px;bottom:26px;z-index:60;display:flex;align-items:center;gap:9px;height:52px;padding:0 20px 0 16px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;font:inherit;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 16px 32px -10px rgba(4,120,87,.75),0 0 0 0 rgba(16,185,129,.45);animation:ia-pulse 2.8s infinite;transition:transform .2s}.ia-fab:hover{transform:translateY(-2px)}.ia-fab:active{transform:scale(.95)}.ia-fab svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}.ia-fab[aria-expanded=true]{animation:none}
+@keyframes ia-pulse{0%{box-shadow:0 16px 32px -10px rgba(4,120,87,.75),0 0 0 0 rgba(16,185,129,.45)}70%,100%{box-shadow:0 16px 32px -10px rgba(4,120,87,.75),0 0 0 14px rgba(16,185,129,0)}}
+.ia-pan{position:fixed;right:26px;bottom:90px;z-index:61;width:min(410px,calc(100vw - 32px));height:min(620px,calc(100dvh - 130px));display:flex;flex-direction:column;background:var(--solid);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 70px -20px rgba(0,0,0,.4);overflow:hidden;animation:ia-in .25s var(--ease) both;transform-origin:bottom right}.ia-pan[hidden]{display:none}
+@keyframes ia-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.ia-pan header{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;background:linear-gradient(135deg,var(--g),var(--gb));color:#fff}.ia-pan header>div:nth-child(2){flex:1;min-width:0}.ia-pan header b{display:block;font-size:14.5px}.ia-pan header small{opacity:.85;font-size:11px}.ia-pan header button{background:rgba(255,255,255,.18);border:0;color:#fff;width:32px;height:32px;border-radius:10px;cursor:pointer;font-size:15px;min-height:0}.ia-pan header button:hover{background:rgba(255,255,255,.3)}
+.ia-av{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.2);display:grid;place-items:center}.ia-av svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.ia-pan .ia-log{flex:1;max-height:none;padding:14px}.ia-pan .ia-sug{margin:0;padding:0 14px 10px}.ia-pan .ia-f{padding:10px 14px 0;border-top:1px solid var(--line)}.ia-pan .ia-n{padding:0 14px 12px}.ia-pan .ia-m{max-width:92%}
 .ia-log{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,520px);overflow:auto;padding:2px}.ia-m{max-width:88%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.5;animation:pop .22s var(--ease) both;word-wrap:break-word}.ia-m.u{align-self:flex-end;background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;border-bottom-right-radius:5px}.ia-m.a{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:5px}.ia-m.e{align-self:flex-start;background:var(--p-bad);color:var(--p-badt)}.ia-m ul{margin:6px 0 2px;padding-left:18px}.ia-m p{margin:0 0 6px}.ia-m p:last-child{margin:0}.ia-m b{font-weight:700}.ia-m small{display:block;margin-top:6px;color:var(--mut);font-size:10.5px}
 .ia-dots{display:inline-flex;gap:4px}.ia-dots i{width:7px;height:7px;border-radius:50%;background:var(--g);animation:ia-b 1s infinite ease-in-out}.ia-dots i:nth-child(2){animation-delay:.15s}.ia-dots i:nth-child(3){animation-delay:.3s}@keyframes ia-b{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
 .ia-sug[hidden]{display:none}.ia-sug{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.ia-sug button{font:inherit;font-size:12px;font-weight:600;color:var(--g2);background:var(--gsoft);border:1px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer;transition:.18s;text-align:left}.ia-sug button:hover{border-color:var(--g)}
@@ -153,7 +160,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
  #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:28;justify-content:space-around;gap:2px;background:var(--side);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
  #bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;background:none;border:0;border-radius:12px;color:var(--mut);font:inherit;font-size:10.5px;font-weight:600;cursor:pointer;transition:.2s}
  #bnav button svg{width:21px;height:21px}#bnav button.on{color:var(--g2);background:var(--gsoft)}:root[data-theme=dark] #bnav button.on{color:var(--gl)}
- .totop{bottom:82px;right:14px;width:42px;height:42px}#toast{bottom:84px}
+ .totop{bottom:142px;right:16px;width:42px;height:42px}.ia-fab{right:14px;bottom:82px;width:52px;padding:0;justify-content:center}.ia-fab span{display:none}.ia-pan{left:8px;right:8px;bottom:8px;width:auto;height:min(78dvh,calc(100dvh - 24px));border-radius:20px}.ia-pan .ia-f{grid-template-columns:1fr auto}.ia-pan .ia-f .btn{width:auto}#toast{bottom:84px}
  .mrate{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--solid);font-size:13px;font-weight:600;color:var(--mut)}.mrate input{width:90px;min-height:38px;border-radius:10px}
  #k{padding-top:6vh}
 }
@@ -211,12 +218,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
     <div id="cob-sum"></div><div id="cob-res"></div></div>
    <div id="cob-p-estado" hidden><div class="card flat"><div class="cob-sf cob-sf2"><select id="cob-es" aria-label="Estado"></select><input id="cob-mq" placeholder="Filtrar municipio…" aria-label="Filtrar municipio"></div><div class="cob-ec" id="cob-ec"></div></div><div class="card flat" style="margin-top:14px"><div id="cob-et"></div></div></div>
    <div id="cob-p-ia" hidden>
-    <div class="card flat"><div class="cl-sec">ASISTENTE DE COBERTURA</div>
-     <div class="ia-log" id="ia-log" aria-live="polite"></div>
-     <div class="ia-sug" id="ia-sug"></div>
-     <form class="ia-f" id="ia-f"><textarea id="ia-q" rows="1" maxlength="1500" placeholder="Pregúntame, por ejemplo: ¿en qué estados llega más rápido?" aria-label="Pregunta para el asistente"></textarea><button class="btn pri" type="submit" id="ia-go">Enviar</button></form>
-     <p class="mut ia-n">Responde con los datos del Excel de cobertura. No tiene precios de flete, devoluciones ni oficinas. Verifica siempre la colonia antes de lanzar.</p></div>
-    <div class="card flat" style="margin-top:14px"><div class="cl-sec">RANKING DE ESTADOS · SIN IA</div>
+    <div class="card flat"><div class="cl-sec">RANKING DE ESTADOS POR TIEMPO DE ENTREGA</div>
      <div class="cob-sf ia-rf"><select id="rk-b" aria-label="Bodega"><option value="VALLE MÉXICO">Desde Valle de México</option><option value="MTY">Desde Monterrey</option><option value="GDL">Desde Guadalajara</option></select><select id="rk-c" aria-label="Transportadora"><option value="">Todas las transportadoras</option></select><select id="rk-o" aria-label="Orden"><option value="tiempo">Más rápidos primero</option><option value="cobertura">Más cobertura primero</option></select><label class="ia-ck"><input type="checkbox" id="rk-m" checked> Solo con buena cobertura (300+ colonias)</label></div>
      <div id="rk-t"></div></div>
    </div>
@@ -244,6 +246,11 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 <button class="totop" id="totop" aria-label="Subir"></button>
 <div id="k"><div class="box"><input id="kq" placeholder="Ir a… (sección, fuente, tema)" autocomplete="off"><ul id="kl"></ul></div></div>
 <div id="toast"></div>
+<button type="button" id="ia-fab" class="ia-fab" aria-label="Abrir el asistente de cobertura" aria-expanded="false" aria-controls="ia-pan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></svg><span>Asistente</span></button>
+<section id="ia-pan" class="ia-pan" hidden role="dialog" aria-label="Asistente de cobertura"><header><div class="ia-av"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/></svg></div><div><b>Asistente de cobertura</b><small>Transportadoras de México con recaudo</small></div><button type="button" id="ia-new" title="Nueva conversación" aria-label="Nueva conversación">↺</button><button type="button" id="ia-x" aria-label="Cerrar">✕</button></header>
+ <div class="ia-log" id="ia-log" aria-live="polite"></div><div class="ia-sug" id="ia-sug"></div>
+ <form class="ia-f" id="ia-f"><textarea id="ia-q" rows="1" maxlength="1500" placeholder="Pregunta sobre la cobertura…" aria-label="Pregunta para el asistente"></textarea><button class="btn pri" type="submit" id="ia-go">Enviar</button></form>
+ <p class="ia-n">Responde con los datos del Excel de cobertura. No tiene fletes, devoluciones ni oficinas. Verifica la colonia antes de lanzar.</p></section>
 <div id="acc-ov" class="acc-ov" hidden><div class="acc-bx" role="dialog" aria-modal="true" aria-labelledby="acc-t"><h3 id="acc-t">Nombres de las cuentas</h3><p class="mut">Ponle a cada cuenta el nombre del usuario o la tienda. Se ve en todos los paneles. Déjalo vacío para volver al nombre original.</p><div id="acc-list"></div><div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px"><button type="button" class="btn" id="acc-x">Cancelar</button><button type="button" class="btn pri" id="acc-ok">Guardar nombres</button></div></div></div>
 <script src="/calc.js"></script>
 <script>
@@ -444,10 +451,10 @@ async function loadCob(){
     $('cob-ch').innerHTML=d.carriers.map(c=>`<button type="button" class="cob-ch" data-k="${c.k}" style="--c:${CC[c.k]||'#888'}"><i></i>${esc(c.nombre)}</button>`).join('');
     const lk=(d.linksResumen||[])[0];$('cob-src').innerHTML=`Fuente: ${esc(d.fuente)} · actualizado ${esc(d.generado)}`+(lk?` · <a href="${esc(lk.u)}" target="_blank" rel="noopener noreferrer">Carpeta de información en Drive</a>`:'');
     $('cob-k').innerHTML=[['Asentamientos con cobertura',nf0(d.total),'colonias × transportadora'],['Transportadoras',d.carriers.length,d.carriers.map(c=>c.nombre).join(' · ')],['Códigos postales',nf0(d.cpsUnicos),'con al menos una transportadora'],['Estados',d.estados.length,nf0(d.municipiosTotal)+' municipios o alcaldías']].map(([l,v,s],i)=>`<div class="card kpi" style="--i:${i}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join('');
-    seg('cob-tabs',[['buscar','Buscar'],['estado','Estado'],['trans','Empresas'],['gen','General'],['ia','IA']],CB.tab,k=>{CB.tab=k;cobTab()});
+    seg('cob-tabs',[['buscar','Buscar'],['estado','Estado'],['trans','Empresas'],['gen','General'],['ia','Ranking']],CB.tab,k=>{CB.tab=k;cobTab()});
     cobTrans();cobGen();cobEstado()}
   cobTab()}
-function cobTab(){if(CB.tab==='ia'&&CB.d)iaInit();['buscar','estado','trans','gen','ia'].forEach(k=>{$('cob-p-'+k).hidden=CB.tab!==k});const el=$('cob-tabs');el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===CB.tab));if(typeof seg.move==='function')try{seg.move(el)}catch(e){}}
+function cobTab(){if(CB.tab==='ia'&&CB.d)rkInit();['buscar','estado','trans','gen','ia'].forEach(k=>{$('cob-p-'+k).hidden=CB.tab!==k});const el=$('cob-tabs');el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===CB.tab));if(typeof seg.move==='function')try{seg.move(el)}catch(e){}}
 const cbT=(v,j,c)=>{const b=(c.tiempos[j]||{}).bodega||'',lb=BOD[b]||b;if(v===null||v===undefined)return`<span class="cob-t n" title="${esc(b)}">${esc(lb)}: s/d</span>`;const cls=typeof v!=='number'?'n':v<=3?'':v<=7?'m':'s';return`<span class="cob-t ${cls}" title="${esc(b)}">${esc(lb)} ${esc(v)}${typeof v==='number'?'d':''}</span>`};
 function cobCard(g){const cars=Object.fromEntries(CB.d.carriers.map(c=>[c.k,c])),ts=g.cov.map(v=>typeof v.t[0]==='number'?v.t[0]:null).filter(v=>v!==null),mn=ts.length>1?Math.min(...ts):null,uniq=mn!==null&&ts.filter(v=>v===mn).length===1;
   return`<div class="cob-g"><div class="cob-gh"><b>${esc(tc(g.c))}</b><span>CP ${String(g.cp).padStart(5,'0')} · ${esc(tc(g.m))}, ${esc(tc(g.e))}</span></div><div class="cob-cv">${g.cov.sort((a,b)=>(a.t[0]??99)-(b.t[0]??99)).map(v=>{const c=cars[v.k];return`<div class="cob-c ${v.w?'wr':''}" style="--c:${CC[v.k]||'#888'}"><b>${esc(c.nombre)}</b>${v.t.map((x,j)=>cbT(x,j,c)).join('')}${v.r?`<span class="cob-rt">${esc(v.w?'⚠ '+v.r:v.r)}</span>`:''}${uniq&&v.t[0]===mn?'<span class="cob-fast">Más rápida</span>':''}</div>`}).join('')}</div></div>`}
@@ -498,20 +505,25 @@ async function iaAsk(q){q=String(q||'').trim();if(!q||iaAsk.busy)return;iaAsk.bu
   try{const r=await post('cobia',{messages:IAH});IAH.push({role:'assistant',content:r.respuesta});w.innerHTML=mdl(r.respuesta)+(r.truncada?'<small>La respuesta quedó cortada; pide que continúe.</small>':'')}
   catch(e){IAH.pop();w.className='ia-m e';w.textContent=e.message}
   finally{iaAsk.busy=false;$('ia-go').disabled=false;$('ia-log').scrollTop=$('ia-log').scrollHeight}}
-function iaInit(){if(iaInit.d)return;iaInit.d=1;
-  iaAdd('a',mdl('Hola, soy tu asistente de cobertura. Conozco las 126.890 colonias con recaudo de Afimex, AMPM, Coordi, Tiui, GoFast/Veloces y Quality Post, con sus días de entrega.\nPregúntame lo que necesites para lanzar tu campaña, por ejemplo en qué estados entregan más rápido o si llegan a un código postal.'));
+function iaInit(){if(iaInit.d)return;iaInit.d=1;iaHello();
   $('ia-sug').innerHTML=IA_SUG.map(t=>`<button type="button">${esc(t)}</button>`).join('');
   $('ia-sug').onclick=e=>{const b=e.target.closest('button');if(b)iaAsk(b.textContent)};
   $('ia-f').onsubmit=e=>{e.preventDefault();iaAsk($('ia-q').value)};
   $('ia-q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();iaAsk($('ia-q').value)}};
   $('ia-q').oninput=e=>{const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'};
-  $('rk-c').innerHTML='<option value="">Todas las transportadoras</option>'+CB.d.carriers.map(c=>`<option value="${c.k}">${esc(c.nombre)}</option>`).join('');
+  $('ia-fab').onclick=()=>iaToggle();$('ia-x').onclick=()=>iaToggle(false);
+  $('ia-new').onclick=()=>{IAH.length=0;$('ia-log').innerHTML='';iaHello();$('ia-sug').hidden=false};
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ia-pan').hidden)iaToggle(false)})}
+function iaHello(){iaAdd('a',mdl('Hola, soy tu asistente de cobertura. Conozco las 126.890 colonias con recaudo de Afimex, AMPM, Coordi, Tiui, GoFast/Veloces y Quality Post, con sus días de entrega.\nPregúntame lo que necesites para lanzar tu campaña, por ejemplo en qué estados entregan más rápido o si llegan a un código postal.'))}
+function iaToggle(on){const p=$('ia-pan'),f=$('ia-fab');on=on===undefined?p.hidden:on;p.hidden=!on;f.setAttribute('aria-expanded',on);if(on){setTimeout(()=>$('ia-q').focus({preventScroll:true}),60)}else f.focus({preventScroll:true})}
+function rkInit(){if(rkInit.d)return;rkInit.d=1;$('rk-c').innerHTML='<option value="">Todas las transportadoras</option>'+CB.d.carriers.map(c=>`<option value="${c.k}">${esc(c.nombre)}</option>`).join('');
   ['rk-b','rk-c','rk-o','rk-m'].forEach(i=>{$(i).onchange=cobRank});cobRank()}
 async function cobRank(){const b=$('rk-b').value,c=$('rk-c').value,o=$('rk-o').value,m=$('rk-m').checked?300:0;$('rk-t').innerHTML='<div class="mut" style="padding:8px">Calculando…</div>';
   try{const r=await cobApi('cobrank',{bodega:b,c,orden:o,min:m,limite:40});const best=(e)=>{const t=e.transportadoras.filter(x=>x.promedioDias!==null).sort((x,y)=>x.promedioDias-y.promedioDias)[0];return t?`${esc(cbn(t.k))} · ${nf(t.promedioDias,1)} d`:'—'};
    const cls=v=>v===null?'n':v<=3?'':v<=5?'m':'s';
    $('rk-t').innerHTML=`<p class="cob-leg">${esc(r.nota)}</p>`+(r.estados.length?`<table class="tbl mc cob-hm"><thead><tr><th>Estado</th><th>Días promedio</th><th>Llega en ≤3 días</th><th>Colonias cubiertas</th><th>Transportadora más rápida</th></tr></thead><tbody>${r.estados.map((e,i)=>`<tr><td data-l="Estado"><b>${i+1}. ${esc(tc(e.estado))}</b></td><td class="h" data-l="Días promedio"><span class="cob-t ${cls(e.promedioDias)}">${e.promedioDias===null?'s/d':nf(e.promedioDias,1)+' d'}</span></td><td class="h" data-l="Llega en ≤3 días">${e.pct3dias===null?'—':e.pct3dias+'%'}</td><td class="h" data-l="Colonias cubiertas">${nf0(e.asentamientos)}</td><td data-l="Más rápida">${best(e)}</td></tr>`).join('')}</tbody></table>`:'<div class="mut" style="padding:10px">Ningún estado cumple el filtro.</div>')}
   catch(er){$('rk-t').innerHTML=`<div class="err">${esc(er.message)}</div>`}}
+iaInit();
 /* ---------- calculadora de precios ---------- */
 const CL0={nombre:'',unidades:1,moneda:'mxn',costoUnidad:120,flete:90,entregaDespacho:70,entregaFinal:70,cpa:60,admin:0,fulfillment:0,utilidad:22,pedidosDia:5,objetivo:10000,periodo:'mes'};
 let CL={...CL0};try{Object.assign(CL,JSON.parse(localStorage.getItem('vx_calc')||'{}'))}catch(e){}
