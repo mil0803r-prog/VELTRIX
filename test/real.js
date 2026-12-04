@@ -27,7 +27,7 @@ const srv = http.createServer((req, res) => {
       return send(200, { isSuccess: true, objects: [{ id: 1, department_id: 15, name: 'ZAPOPAN', cod_dane: '14120' }, { id: 2, department_id: 15, name: 'GUADALAJARA', cod_dane: '14039' }, { id: 9, department_id: 3, name: 'COYOACAN', cod_dane: '09003' }] });
     }
     if (u === '/integrations/orders/myorders' && req.method === 'POST') { seen.orders.push(JSON.parse(raw || '{}')); return send(200, { isSuccess: true, objects: { id: 555 } }); }
-    if (u === '/integrations/orders/myorders' && req.method === 'GET') return send(200, { isSuccess: true, objects: [{ id: 555, status: estadoReal, created_at: '2026-12-03T10:00:00Z', name: 'A', surname: 'B', phone: '5512345678', total_order: 200, shipping_amount: 99, orderdetails: [], distribution_company: { name: 'TIUI' }, histories: [{ id: 1, status: 'PENDIENTE CONFIRMACION', created_at: '2026-12-03T10:00:00Z' }, { id: 2, status: 'GUIA_GENERADA', created_at: '2026-12-03T12:30:00Z' }], quality_post_movements: [{ id: 9, order_id: 555, tracking_status: 'En ruta de entrega', sucursal: 'CDMX Norte', created_at: '2026-12-04T08:15:00Z' }] }] });
+    if (u === '/integrations/orders/myorders' && req.method === 'GET') return send(200, { isSuccess: true, objects: [{ id: 555, status: estadoReal, created_at: '2026-12-03T10:00:00Z', name: 'A', surname: 'B', phone: '5512345678', total_order: 200, shipping_amount: 99, orderdetails: [], distribution_company: { name: 'TIUI' }, histories: [{ id: 1, status: 'PENDIENTE CONFIRMACION', created_at: '2026-12-03T10:00:00Z' }, { id: 2, status: 'GUIA_GENERADA', created_at: '2026-12-03T12:30:00Z' }], quality_post_movements: [{ id: 9, order_id: 555, tracking_status: 'En ruta de entrega', sucursal: 'CDMX Norte', created_at: '2026-12-04T08:15:00Z' }, { id: 10, nom_mov: 'CONTENERIZADO RECIBIDO', key_base_data: 555, created_at: '2026-12-04T09:00:00Z' }] }] });
     send(404, { message: 'ruta no simulada: ' + u });
   });
 });
@@ -69,6 +69,7 @@ srv.listen(0, async () => {
     r = await call({ a: 'rastreo', c: '1', q: '555' }); const mv = r.body.resultados[0].movs;
     assert.ok(mv.some((m) => m.origen === 'Dropi' && m.texto === 'GUIA_GENERADA' && m.fecha === '2026-12-03 12:30:00'), 'historial de estados de Dropi con hora exacta');
     assert.ok(mv.some((m) => m.origen === 'Transportadora' && m.texto === 'En ruta de entrega' && /CDMX Norte/.test(m.extra)), 'movimiento de la transportadora con su texto y detalle');
+    assert.ok(mv.some((m) => m.origen === 'Transportadora' && m.texto === 'CONTENERIZADO RECIBIDO' && !/key base/.test(m.extra)), 'nom_mov se usa como texto del estado');
     assert.ok(mv.every((m) => m.texto), 'ningún paso sin texto'); assert.equal(mv[0].origen, 'Transportadora', 'el más reciente primero');
     r = await call({ a: 'carrestados', c: '1', t: 'Tiui' }); assert.equal(r.code, 200); assert.equal(r.body.pedidos, 1); assert.equal(r.body.flujo.find((f) => f.estado === 'GUIA_GENERADA').n, 1, 'cuenta los estados reales de sus pedidos');
     assert.ok(r.body.otros.some((f) => f.estado === 'En ruta de entrega'), 'estados propios de la transportadora que no están en el flujo');

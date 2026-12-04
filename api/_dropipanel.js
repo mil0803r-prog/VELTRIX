@@ -97,13 +97,14 @@ const day = (d) => String(d || '').slice(0, 10);
 // Movimientos y estados REALES del pedido, tal cual los entrega Dropi: historial de estados de Dropi (histories/history…)
 // y los movimientos de la transportadora (*_movements…). Cada paso lleva su fecha-hora exacta y el texto que traiga el objeto.
 const MOV_ARR = /(_movements|movements|histories|history|historial|status_history|statuses|trackings?|tracking_history|events)$/i;
-const TXT_KEYS = ['status', 'estado', 'description', 'descripcion', 'state', 'novedad', 'observation', 'observacion', 'observaciones', 'comment', 'comentario', 'message', 'mensaje', 'detail', 'detalle', 'event', 'evento', 'movement', 'movimiento', 'tracking_status', 'concept', 'concepto', 'title', 'titulo', 'name', 'nombre'];
+const TXT_KEYS = ['status', 'estado', 'description', 'descripcion', 'state', 'novedad', 'observation', 'observacion', 'observaciones', 'comment', 'comentario', 'message', 'mensaje', 'detail', 'detalle', 'event', 'evento', 'movement', 'movimiento', 'tracking_status', 'concept', 'concepto', 'title', 'titulo', 'name', 'nombre', 'nom_mov', 'nom_movimiento', 'nombre_mov', 'nombre_movimiento', 'desc_mov', 'descripcion_movimiento', 'mov_nombre', 'mov_descripcion', 'tipo_mov', 'tipo_movimiento'];
 const DATE_KEYS = ['created_at', 'date', 'fecha', 'datetime', 'timestamp', 'updated_at', 'event_date', 'fecha_evento'];
-const SKIP_KEYS = /^(id|.*_id|id_.*|created_at|updated_at|deleted_at|date|fecha|datetime|timestamp|event_date|fecha_evento|user|users|order|pivot)$/i;
+const SKIP_KEYS = /^(id|.*_id|id_.*|created_at|updated_at|deleted_at|date|fecha|datetime|timestamp|event_date|fecha_evento|user|users|order|pivot|key_base_data|keybasedata)$/i;
 const strOf = (v) => (v == null ? '' : typeof v === 'object' ? String(v.name || v.nombre || v.description || v.status || '') : String(v)).trim();
 function movItem(m, origen) {
   if (!m || typeof m !== 'object') return null;
   let texto = ''; for (const k of TXT_KEYS) { const t = strOf(m[k]); if (t) { texto = t; break; } }
+  if (!texto) for (const [k, v] of Object.entries(m)) { if (/(nom|nombre|desc|estado|status|mov|novedad)/i.test(k) && !SKIP_KEYS.test(k) && typeof v === 'string' && v.trim() && !/^\d+$/.test(v.trim())) { texto = v.trim(); m = { ...m, [k]: undefined }; break; } }
   const fk = DATE_KEYS.find((k) => m[k]); const raw = fk ? String(m[fk]) : '';
   const extra = Object.entries(m).filter(([k, v]) => !SKIP_KEYS.test(k) && !TXT_KEYS.includes(k) && v != null && typeof v !== 'object' && String(v).trim()).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + String(v).slice(0, 120)).slice(0, 6).join(' · ');
   const ts = Date.parse(raw.includes('T') || raw.includes(' ') ? raw.replace(' ', 'T') : raw);
