@@ -122,6 +122,18 @@ function movs(o) {
   if (Number.isFinite(tc0) && !out.some((m) => m.origen === 'Dropi' && m.ts != null && Math.abs(m.ts - tc0) < 120000)) out.push({ fecha: String(o.created_at).slice(0, 19).replace('T', ' '), ts: Date.parse(o.created_at) || null, texto: 'Pedido creado', extra: '', origen: 'Dropi', creado: true });
   return out.sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0) || b.fecha.localeCompare(a.fecha)).slice(0, 80);
 }
+
+// Flujos de estados de Dropi (lista oficial de Dropi por transportadora; las que no están usan el flujo general + los estados que aparezcan en tus pedidos)
+const FLUJO_GENERAL = {
+  ok: ['PENDIENTE CONFIRMACION', 'PENDIENTE', 'GENERANDO_GUIA', 'GUIA_GENERADA', 'PREPARADO PARA TRANSPORTADORA', 'ENTREGADO A TRANSPORTADORA', 'EN TRANSITO', 'EN REPARTO', 'ENTREGADO'],
+  desvio: ['NOVEDAD', 'NOVEDAD SOLUCIONADA', 'DEVOLUCION EN TRANSITO', 'DEVOLUCION', 'RECHAZADO', 'CANCELADO'],
+};
+const FLUJOS = {
+  VELOCES: {
+    ok: ['PENDIENTE', 'GUIA_GENERADA', 'RECOLECCION', 'RECOGIDO', 'EN BODEGA ORIGEN', 'EN TRANSITO', 'BODEGA DESTINO', 'EN RUTA', 'EN CAMINO', 'RECIBIDO PUNTO DE VENTA', 'ENTREGADO'],
+    desvio: ['NOVEDAD', 'EN PROCESO DE DEVOLUCION', 'DEVOLUCION EN RUTA', 'DEVOLUCION EN BODEGA', 'NOVEDAD DEVOLUCION', 'TRANSITO A DEVOLUCION PROVEEDOR', 'DEVOLUCION', 'SINIESTRO', 'INCAUTADO', 'CANCELADO'],
+  },
+};
 const lastMov = (o) => { const m = movs(o).find((x) => x.origen === 'Transportadora' && x.texto) || movs(o).find((x) => x.texto && !x.creado); return m ? m.texto.slice(0, 120) : ''; };
 
 function inPeriod(list, d) {
@@ -600,6 +612,16 @@ async function route(req, res, q) {
         await store.set('settings', key('pagos'), pg);
       }
       return json(res, 200, { pagados: pg });
+    }
+    if (a === 'carrestados') { // estados propios de una transportadora: los conocidos de Dropi + todos los que aparecen en SUS pedidos
+      const t = norm(q.t); if (!t) return json(res, 400, { error: 'Falta la transportadora' });
+      const mine = (await allOrders()).filter((o) => norm(o.distribution_company?.name || '') === t);
+      const seen = new Map();
+      for (const o of mine) for (const m of new Set([strOf(o.status), ...movs(o).filter((x) => !x.creado).map((x) => x.texto)].filter(Boolean))) seen.set(norm(m), { estado: m, n: (seen.get(norm(m))?.n || 0) + 1 });
+      const base = FLUJOS[t] || FLUJO_GENERAL, known = new Set([...base.ok, ...base.desvio].map(norm));
+      const mk = (arr) => arr.map((e) => ({ estado: e, n: seen.get(norm(e))?.n || 0 }));
+      const otros = [...seen.entries()].filter(([k]) => !known.has(k)).map(([, v]) => v).sort((a, b) => b.n - a.n).slice(0, 40);
+      return json(res, 200, { transportadora: q.t, pedidos: mine.length, propio: !!FLUJOS[t], flujo: mk(base.ok), desvios: mk(base.desvio), otros });
     }
     if (a === 'rastreo') {
       const term = String(q.q || '').trim().toLowerCase();

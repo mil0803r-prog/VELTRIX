@@ -70,6 +70,9 @@ srv.listen(0, async () => {
     assert.ok(mv.some((m) => m.origen === 'Dropi' && m.texto === 'GUIA_GENERADA' && m.fecha === '2026-12-03 12:30:00'), 'historial de estados de Dropi con hora exacta');
     assert.ok(mv.some((m) => m.origen === 'Transportadora' && m.texto === 'En ruta de entrega' && /CDMX Norte/.test(m.extra)), 'movimiento de la transportadora con su texto y detalle');
     assert.ok(mv.every((m) => m.texto), 'ningún paso sin texto'); assert.equal(mv[0].origen, 'Transportadora', 'el más reciente primero');
+    r = await call({ a: 'carrestados', c: '1', t: 'Tiui' }); assert.equal(r.code, 200); assert.equal(r.body.pedidos, 1); assert.equal(r.body.flujo.find((f) => f.estado === 'GUIA_GENERADA').n, 1, 'cuenta los estados reales de sus pedidos');
+    assert.ok(r.body.otros.some((f) => f.estado === 'En ruta de entrega'), 'estados propios de la transportadora que no están en el flujo');
+    r = await call({ a: 'carrestados', c: '1', t: 'Veloces' }); assert.equal(r.body.propio, true); assert.ok(r.body.flujo.some((f) => f.estado === 'EN BODEGA ORIGEN'));
     estadoReal = 'CONFIRMADO'; r = await call({ a: 'crearestado', c: '1' }); assert.equal(r.body.estados[0].estado, 'CONFIRMADO', 'se actualiza en vivo (sin caché)');
     r = await C({ distribution_company_id: 6 }); assert.equal(r.code, 200); assert.deepEqual(seen.orders.at(-1).distributionCompany, { id: 6 });
     r = await C({}); assert.equal(r.code, 200); assert.ok(!('distributionCompany' in seen.orders.at(-1)), 'sin transportadora = Dropi elige');
