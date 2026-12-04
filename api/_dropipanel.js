@@ -147,12 +147,12 @@ const ageDays = (d) => { const t = new Date(d).getTime(); return Number.isFinite
 const SIN_DESPACHAR = /PENDIENTE|GENERAD|GENERANDO|INVENTARIO|BODEGA DROPI|RECIBIDO|PREPAR|ALISTAD|SIN DESPACH/;
 
 function slim(o) {
-  const g = groupOf(o), total = num(o.total_order), ship = num(o.shipping_amount), cost = costOf(o);
+  const g = groupOf(o), total = num(o.total_order), ship = num(o.shipping_amount), enl = (S() && S().enl || {})[norm(prodOf(o))], cost = enl ? enl.costo * ((o.orderdetails || []).reduce((a, d) => a + num(d.quantity || 1), 0) || 1) : costOf(o);
   return {
     id: o.id, fecha: day(o.created_at), estado: o.status, grupo: g,
     cliente: [o.name, o.surname].filter(Boolean).join(' '), tel: telOf(o),
     ciudad: o.city || '', depto: o.state || '', transp: o.distribution_company?.name || 'Sin transportadora',
-    guia: o.shipping_guide || '', total, flete: ship, costo: cost,
+    guia: o.shipping_guide || '', total, flete: ship, costo: cost, enlazado: !!enl,
     utilidad: g === 'cancelado' ? 0 : total - cost - ship, prod: prodOf(o), mov: lastMov(o),
     prov: supplierOf(o), dir: String(o.dir || o.address || o.direction || '').slice(0, 160),
     dias: g === 'proceso' || g === 'novedad' ? ageDays(o.created_at) : null,
@@ -208,7 +208,7 @@ function build(list) {
     zonas: Object.values(zn).map((z) => ({ ...fin(z), dias: z.diasN ? Math.round((z.dias / z.diasN) * 10) / 10 : null, fleteProm: z.nf ? z.fletes / z.nf : 0 })).sort((a, b) => b.total - a.total),
     estados: Object.values(est).sort((a, b) => b.n - a.n),
     tendencia: Object.values(dias).sort((a, b) => a.fecha.localeCompare(b.fecha)),
-    productos: Object.values(pr).map(fin).sort((a, b) => b.unidades - a.unidades).slice(0, 60),
+    productos: Object.values(pr).map((x) => { const e = (S() && S().enl || {})[norm(x.nombre)]; return fin(e ? { ...x, enlace: { id: e.id, nombre: e.nombre, costo: e.costo } } : x); }).sort((a, b) => b.unidades - a.unidades).slice(0, 60),
   };
 }
 
@@ -389,6 +389,7 @@ async function route(req, res, q) {
   const t0 = Date.now();
   const a = q.a || 'data', body = req.body && typeof req.body === 'object' ? req.body : {};
   try {
+    if (a !== 'cuentas') S().enl = await store.get('settings', key('enlaces'), {});
     if (a === 'cuentas') {
       if (req.method === 'POST' && body.n) { // renombrar cuenta (vacío = nombre original)
         const n = Number(body.n); if (!CTAS[n]) return json(res, 400, { error: 'Cuenta inválida' });
@@ -595,6 +596,23 @@ async function route(req, res, q) {
         if (found.size < ids.length && S().cache.data) for (const o of S().cache.data) if (ids.includes(String(o.id)) && !found.has(String(o.id))) found.set(String(o.id), o);
       }
       return json(res, 200, { ts: Date.now(), error: error || undefined, estados: ids.map((id) => { const o = found.get(id); if (!o) return { id, estado: null }; const x = slim(o); return { id, estado: x.estado || 'SIN ESTADO', grupo: x.grupo, guia: x.guia, transp: x.transp, mov: x.mov }; }) });
+    }
+    if (a === 'enlazar') { // enlaza un producto vendido con su ID de Dropi: su costo se usa en cada pedido
+      const cur = await store.get('settings', key('enlaces'), {}), k = norm(body.nombre).slice(0, 300);
+      if (req.method !== 'POST') return json(res, 200, { enlaces: cur });
+      if (!k) return json(res, 400, { error: 'Falta el producto' });
+      if (body.quitar) { delete cur[k]; await store.set('settings', key('enlaces'), cur); return json(res, 200, { enlaces: cur }); }
+      const pid = Number(body.id);
+      if (!(Number.isInteger(pid) && pid >= 1)) return json(res, 400, { error: 'El ID del producto debe ser un número' });
+      let pr = null;
+      if (DEMO() && !process.env[S().tokenVar]) pr = mock.products('').find((p) => Number(p.id) === pid) || null;
+      else { try { const r = await dropi('/integrations/products/v2/' + pid); pr = (r && (r.objects || r.data || r.object)) || null; if (Array.isArray(pr)) pr = pr[0] || null; if (pr && pr.id == null) pr = { ...pr, id: pid }; } catch (e) { pr = null; } }
+      if (!pr) return json(res, 404, { error: 'No se encontró el producto ' + pid + ' en Dropi' });
+      const costo = num(pr.sale_price ?? pr.supplier_price);
+      if (!(costo > 0)) return json(res, 422, { error: 'El producto ' + pid + ' no trae costo en Dropi' });
+      cur[k] = { id: pid, nombre: String(pr.name || '').slice(0, 120), costo, ts: Date.now() };
+      await store.set('settings', key('enlaces'), cur);
+      return json(res, 200, { enlaces: cur, enlace: cur[k] });
     }
     if (a === 'colores') { // color personalizado por estado (por cuenta)
       const cur = await store.get('settings', key('colores'), {});

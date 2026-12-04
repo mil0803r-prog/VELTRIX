@@ -50,6 +50,16 @@ const ck = { cookie: 'vx_s=' + auth.make() };
   r = await call(dropi, { headers: J, method: 'POST', query: { a: 'gest', c: '1' }, body: { id: 9, estado: 'seguimiento', fecha: '2026-12-01' } }); assert.equal(r.body.notas['9'].fecha, '2026-12-01');
   r = await call(dropi, { headers: J, method: 'POST', query: { a: 'colores', c: '1' }, body: { estado: 'Mi Estado Ñ', cls: 'e-inv' } }); assert.equal(r.body.colores['MI ESTADO N'], 'e-inv');
   r = await call(dropi, { headers: J, method: 'POST', query: { a: 'colores', c: '1' }, body: { estado: 'Mi Estado Ñ', cls: 'auto' } }); assert.ok(!r.body.colores['MI ESTADO N']);
+  { // enlazar producto por ID: el costo del producto se usa en cada pedido
+    r = await call(dropi, { headers: J, query: { a: 'data', c: '1', d: 'all' } });
+    const top = r.body.productos[0], antes = r.body.pedidos.find((x) => x.prod === top.nombre);
+    r = await call(dropi, { headers: J, method: 'POST', query: { a: 'enlazar', c: '1' }, body: { nombre: top.nombre, id: 'abc' } }); assert.equal(r.code, 400);
+    r = await call(dropi, { headers: J, method: 'POST', query: { a: 'enlazar', c: '1' }, body: { nombre: top.nombre, id: 100 } }); assert.equal(r.code, 200); assert.equal(r.body.enlace.costo, 90);
+    r = await call(dropi, { headers: J, query: { a: 'data', c: '1', d: 'all' } });
+    assert.equal(r.body.productos[0].enlace.id, 100);
+    const des = r.body.pedidos.find((x) => x.id === antes.id); assert.ok(des.enlazado && des.costo > 0, 'el pedido usa el costo enlazado');
+    r = await call(dropi, { headers: J, method: 'POST', query: { a: 'enlazar', c: '1' }, body: { nombre: top.nombre, quitar: 1 } }); assert.deepEqual(r.body.enlaces, {});
+  }
   const ped = (await call(dropi, { headers: ck, query: { a: 'data', c: '1', d: 'all' } })).body;
   assert.ok(ped.estados.some((e) => e.estado === 'EN RUTA'), 'mock con EN RUTA');
   const base = { name: 'Ana', surname: 'Pérez', phone: '+52 55 1234 5678', dir: 'Calle 1 #2, Col. Centro', state: 'Jalisco', city: 'Guadalajara', zip_code: '44100', rate_type: 'CON RECAUDO', products: [{ id: 100, name: 'X', price: 250, quantity: 2 }] };
