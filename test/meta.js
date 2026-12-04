@@ -20,7 +20,9 @@ const srv = http.createServer((req, res) => {
   try {
     process.env.META_GRAPH_BASE = 'http://127.0.0.1:' + srv.address().port; delete process.env.META_ACCESS_TOKEN; delete process.env.VELTRIX_DEMO;
     const m = require('../api/_meta');
-    let r = await m.handle({ a: 'meta' }); assert.equal(r.code, 503); assert.equal(r.sinMeta, true, 'sin token avisa');
+    let r = await m.handle({ a: 'meta' }); assert.ok(r.instantanea && r.totales.gasto === 282.48 && r.dias.length === 13, 'sin token sirve la copia real de la cuenta mx');
+    r = await m.handle({ a: 'metaniveles', nivel: 'ad' }); assert.ok(r.filas.length >= 20 && r.filas.every((x) => x.id)); r = await m.handle({ a: 'metareg' }); assert.equal(r.filas[0].region, 'Guatemala');
+    r = await m.handle({ a: 'metacuenta' }); assert.equal(r.nombre, 'ERICK LANZADOR mx');
     process.env.META_ACCESS_TOKEN = 'tok-secreto';
     r = await m.handle({ a: 'metacuenta' }); assert.equal(r.nombre, 'ERICK LANZADOR mx'); assert.equal(r.gastoTotal, 842.3); assert.equal(r.activa, true);
     r = await m.handle({ a: 'meta', p: 'last_30d' }); assert.equal(r.totales.gasto, 100); assert.equal(r.totales.compras, 2); assert.equal(r.totales.roas, 6); assert.equal(r.totales.cpa, 50); assert.equal(r.totales.conversaciones, 10); assert.equal(r.totales.ctr, 2); assert.equal(r.dias[0].fecha, '2026-12-01', 'días ordenados');

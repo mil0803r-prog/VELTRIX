@@ -147,7 +147,7 @@ const ageDays = (d) => { const t = new Date(d).getTime(); return Number.isFinite
 const SIN_DESPACHAR = /PENDIENTE|GENERAD|GENERANDO|INVENTARIO|BODEGA DROPI|RECIBIDO|PREPAR|ALISTAD|SIN DESPACH/;
 
 function slim(o) {
-  const g = groupOf(o), total = num(o.total_order), ship = num(o.shipping_amount), enl = (S() && S().enl || {})[norm(prodOf(o))], cost = enl ? enl.costo * ((o.orderdetails || []).reduce((a, d) => a + num(d.quantity || 1), 0) || 1) : costOf(o);
+  const g = groupOf(o), total = num(o.total_order), ship = num(o.shipping_amount), enl = (S() && S().enl || {})[norm(prodOf(o))], cost = enl ? ((o.orderdetails || []).reduce((a, d) => a + num(d.quantity || 1) * ((enl.vars && enl.vars[String(d.variation_id ?? d.variation?.id ?? '')]) || enl.costo), 0) || enl.costo) : costOf(o);
   return {
     id: o.id, fecha: day(o.created_at), estado: o.status, grupo: g,
     cliente: [o.name, o.surname].filter(Boolean).join(' '), tel: telOf(o),
@@ -606,11 +606,17 @@ async function route(req, res, q) {
       if (!(Number.isInteger(pid) && pid >= 1)) return json(res, 400, { error: 'El ID del producto debe ser un número' });
       let pr = null;
       if (DEMO() && !process.env[S().tokenVar]) pr = mock.products('').find((p) => Number(p.id) === pid) || null;
-      else { try { const r = await dropi('/integrations/products/v2/' + pid); pr = (r && (r.objects || r.data || r.object)) || null; if (Array.isArray(pr)) pr = pr[0] || null; if (pr && pr.id == null) pr = { ...pr, id: pid }; } catch (e) { pr = null; } }
+      else {
+        // mismo camino que "Subir pedido" (catálogo de Dropi); si no aparece, el detalle del producto
+        try { pr = rows(await dropi('/integrations/products/index', { method: 'POST', body: { keywords: String(pid), pageSize: 20, startData: 0, no_count: true } })).find((p) => Number(p.id) === pid) || null; } catch (e) { pr = null; }
+        if (!pr) { try { const r = await dropi('/integrations/products/v2/' + pid); pr = (r && (r.objects || r.data || r.object)) || null; if (Array.isArray(pr)) pr = pr[0] || null; if (pr && pr.id == null) pr = { ...pr, id: pid }; } catch (e) { pr = null; } }
+      }
       if (!pr) return json(res, 404, { error: 'No se encontró el producto ' + pid + ' en Dropi' });
-      const costo = num(pr.sale_price ?? pr.supplier_price);
+      const vcost = {}; for (const v of pr.variations || []) { const c = num(v.sale_price ?? v.supplier_price); if (c > 0 && v.id != null) vcost[String(v.id)] = c; }
+      const base = [num(pr.sale_price), num(pr.supplier_price), num(pr.cost), num(pr.price)].find((x) => x > 0) || Math.min(...Object.values(vcost), Infinity);
+      const costo = Number.isFinite(base) ? base : 0;
       if (!(costo > 0)) return json(res, 422, { error: 'El producto ' + pid + ' no trae costo en Dropi' });
-      cur[k] = { id: pid, nombre: String(pr.name || '').slice(0, 120), costo, ts: Date.now() };
+      cur[k] = { id: pid, nombre: String(pr.name || '').slice(0, 120), costo, vars: vcost, ts: Date.now() };
       await store.set('settings', key('enlaces'), cur);
       return json(res, 200, { enlaces: cur, enlace: cur[k] });
     }

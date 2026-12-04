@@ -148,6 +148,7 @@ async function handle(q) {
   if (!/^meta(cuenta|niveles|reg)?$/.test(a)) return null;
   if (!TOKEN()) {
     if (DEMO()) return demo(a, q);
+    const sn = desdeSnap(a, q); if (sn) return sn;
     return { error: 'Meta Ads necesita la variable META_ACCESS_TOKEN en Vercel (token con permiso ads_read) y redesplegar. Solo se lee la cuenta «ERICK LANZADOR mx».', code: 503, sinMeta: true };
   }
   try {
@@ -156,6 +157,18 @@ async function handle(q) {
     if (a === 'metaniveles') return await niveles(q);
     return await regiones(q);
   } catch (e) { return { error: e.message, code: e.code && e.code >= 400 ? e.code : 502 }; }
+}
+
+// ---- instantánea (sin token): datos reales de la cuenta mx guardados en data/meta-mx.json ----
+let SNAP;
+function snap() { if (SNAP !== undefined) return SNAP; try { SNAP = JSON.parse(require('fs').readFileSync(require('path').join(process.cwd(), 'data', 'meta-mx.json'), 'utf8')); } catch (e) { SNAP = null; } return SNAP; }
+function desdeSnap(a, q) {
+  const s = snap(); if (!s) return null;
+  const nota = { instantanea: s.generado, rangoFijo: 'Histórico completo de la cuenta (copia del ' + s.generado + '); con META_ACCESS_TOKEN se actualiza en vivo y se puede elegir el período.' };
+  if (a === 'metacuenta') return { ...s.cuenta, zona: s.cuenta.zona || '', ...nota };
+  if (a === 'meta') return { ...s.resumen, ...nota };
+  if (a === 'metaniveles') return { nivel: LEVELS[q.nivel] || 'campaign', rango: s.rango, filas: s.niveles[LEVELS[q.nivel] || 'campaign'] || [], ...nota };
+  return { rango: s.rango, filas: s.regiones, ...nota };
 }
 
 module.exports = { handle, fila, resultado, rango, ACCOUNT };
