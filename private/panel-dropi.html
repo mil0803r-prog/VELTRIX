@@ -159,12 +159,20 @@ const kpi=(l,v,s,c)=>`<div class="card kpi"><div class="l">${l}</div><div class=
 const foot=(ms,cache)=>{const d=new Date(cache||Date.now());return `<div class="foot">Fuente: ${esc(M.base)}/integrations · Actualizado ${d.toLocaleDateString('es')}, ${d.toLocaleTimeString('es')} · ${ms??0} ms</div>`};
 const mdate=()=>new Date().toISOString().slice(0,10);
 function modal(h){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mb">${h}<button class="btn" data-x>Cerrar</button></div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.x!==undefined)m.remove()};document.body.appendChild(m)}
+const durTxt=ms=>{if(ms==null||!Number.isFinite(ms)||ms<0)return '';const m=Math.round(ms/60000);if(m<1)return 'menos de 1 min';const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return [d?d+' d':'',h?h+' h':'',!d&&mi?mi+' min':''].filter(Boolean).join(' ')};
+function movHTML(id,x){
+  if(!x)return `<h3>Movimientos · pedido ${esc(id)}</h3><div class="mut">No se encontró el pedido.</div>`;
+  const L=x.movs||[],asc=L.filter(v=>v.ts!=null).slice().sort((a,b)=>a.ts-b.ts),prev=new Map();asc.forEach((v,i)=>prev.set(v,i?v.ts-asc[i-1].ts:null));
+  const t0=asc.length?asc[0].ts:null,tN=asc.length?asc[asc.length-1].ts:null,live=!/ENTREGAD|CANCEL|DEVUELT|DEVOLUC/.test(nrm(x.estado));
+  const head=`<p style="margin:6px 0"><span class="chip ${/ENTREGAD/.test(nrm(x.estado))?'g':/CANCEL|DEVOL/.test(nrm(x.estado))?'r':'a'}">${esc(x.estado||'—')}</span> <span class="mut">${esc(x.transp)} · guía ${esc(x.guia||'—')}</span></p>${t0!=null?`<p class="mut" style="margin:0 0 6px;font-size:12.5px">Creado ${esc(new Date(t0).toISOString().slice(0,16).replace('T',' '))} · tiempo en Dropi: <b>${esc(durTxt((live?Date.now():tN)-t0))}</b>${live?' (sigue en curso)':''}</p>`:''}`;
+  const rows=L.map(v=>{const d=prev.get(v);return `<div><b>${esc(v.fecha||'sin fecha')}</b> <span class="chip ${v.origen==='Dropi'?'b':''}" style="font-size:10px">${esc(v.origen)}</span> ${v.texto?`<span style="font-weight:600">${esc(v.texto)}</span>`:'<span class="mut">sin texto</span>'}${v.extra?`<div class="mut" style="font-size:11.5px;padding:0">${esc(v.extra)}</div>`:''}${d?`<div class="mut" style="font-size:11px;padding:0">+${esc(durTxt(d))} desde el paso anterior</div>`:''}</div>`}).join('');
+  return `<h3>Movimientos · pedido ${esc(id)}</h3>${head}<div class="tl" style="max-height:52vh;overflow:auto">${rows||'<div class="mut">Sin movimientos registrados</div>'}</div>`}
 const acts=p=>`<div class="ac"><button class="ic t-a" data-mov="${esc(p.id)}" title="Movimientos de la guía">${I('clock')}</button><button class="ic t-b" data-hue="${esc(p.tel)}" title="Huella del cliente" ${p.tel?'':'disabled'}>${I('finger')}</button>${p.tel?`<a class="wab" target="_blank" rel="noopener" title="Escribir por WhatsApp" href="${esc(waLink(p.tel,'Hola '+(p.cliente||'')+', le escribimos por su pedido '+p.id))}">${I('wa')}</a>`:`<span class="wab off">${I('wa')} Sin número</span>`}</div>`;
 view.addEventListener('click',async e=>{
   const m=e.target.closest('[data-mov]'),h=e.target.closest('[data-hue]');
   try{
     if(m){const id=m.dataset.mov,r=await api('rastreo',{q:id}),x=(r.resultados||[]).find(y=>String(y.id)===String(id));
-      modal(`<h3>Movimientos · pedido ${esc(id)}</h3><p class="mut">${x?esc(x.transp)+' · guía '+esc(x.guia||'—'):''}</p><div class="tl">${x&&x.movs.length?x.movs.map(v=>`<div><b>${esc(v.fecha)}</b> ${esc(v.texto)}</div>`).join(''):'<div class="mut">Sin movimientos registrados</div>'}</div>`)}
+      modal(movHTML(id,x))}
     if(h&&h.dataset.hue){const r=await api('huella',{tel:h.dataset.hue}),x=r.perfil;
       modal(`<h3>Huella del cliente</h3>${x?`<p>${esc(x.cliente)} · ${esc(x.tel)}</p><div class="k5" style="margin-top:10px">${kpi('Pedidos',x.total)}${kpi('Entregados',x.entregados,'','pos')}${kpi('Devueltos',x.devoluciones,'','neg')}${kpi('Cancelados',x.cancelados)}</div><p style="margin-top:12px">Riesgo: <b class="${x.riesgo==='alto'?'neg':x.riesgo==='medio'?'warn':'pos'}">${esc(x.riesgo)}</b></p>`:'<p class="mut">Sin historial para este teléfono en el período.</p>'}`)}
   }catch(err){modal(`<div class="err">${esc(err.message)}</div>`)}

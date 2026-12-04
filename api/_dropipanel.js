@@ -94,16 +94,35 @@ const supplierOf = (o) => { const d = (o.orderdetails || [])[0] || {}; return d.
 const prodOf = (o) => (o.orderdetails || []).map((d) => d.product?.name || 'Producto').join(' + ') || 'Producto';
 const telOf = (o) => String(o.phone || '').replace(/\D/g, '');
 const day = (d) => String(d || '').slice(0, 10);
-const lastMov = (o) => {
-  let best = null;
-  for (const k of Object.keys(o)) if (/_movements$/.test(k) && Array.isArray(o[k]))
-    for (const m of o[k]) if (!best || String(m.created_at) > String(best.created_at)) best = m;
-  return best ? String(best.description || best.status || '').slice(0, 120) : '';
-};
-
-const movs = (o) => Object.keys(o).filter((k) => /_movements$/.test(k) && Array.isArray(o[k]))
-  .flatMap((k) => o[k]).map((m) => ({ fecha: String(m.created_at || '').slice(0, 16).replace('T', ' '), texto: String(m.description || m.status || '').slice(0, 160) }))
-  .sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 30);
+// Movimientos y estados REALES del pedido, tal cual los entrega Dropi: historial de estados de Dropi (histories/history…)
+// y los movimientos de la transportadora (*_movements…). Cada paso lleva su fecha-hora exacta y el texto que traiga el objeto.
+const MOV_ARR = /(_movements|movements|histories|history|historial|status_history|statuses|trackings?|tracking_history|events)$/i;
+const TXT_KEYS = ['status', 'estado', 'description', 'descripcion', 'state', 'novedad', 'observation', 'observacion', 'observaciones', 'comment', 'comentario', 'message', 'mensaje', 'detail', 'detalle', 'event', 'evento', 'movement', 'movimiento', 'tracking_status', 'concept', 'concepto', 'title', 'titulo', 'name', 'nombre'];
+const DATE_KEYS = ['created_at', 'date', 'fecha', 'datetime', 'timestamp', 'updated_at', 'event_date', 'fecha_evento'];
+const SKIP_KEYS = /^(id|.*_id|id_.*|created_at|updated_at|deleted_at|date|fecha|datetime|timestamp|event_date|fecha_evento|user|users|order|pivot)$/i;
+const strOf = (v) => (v == null ? '' : typeof v === 'object' ? String(v.name || v.nombre || v.description || v.status || '') : String(v)).trim();
+function movItem(m, origen) {
+  if (!m || typeof m !== 'object') return null;
+  let texto = ''; for (const k of TXT_KEYS) { const t = strOf(m[k]); if (t) { texto = t; break; } }
+  const fk = DATE_KEYS.find((k) => m[k]); const raw = fk ? String(m[fk]) : '';
+  const extra = Object.entries(m).filter(([k, v]) => !SKIP_KEYS.test(k) && !TXT_KEYS.includes(k) && v != null && typeof v !== 'object' && String(v).trim()).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + String(v).slice(0, 120)).slice(0, 6).join(' · ');
+  const ts = Date.parse(raw.includes('T') || raw.includes(' ') ? raw.replace(' ', 'T') : raw);
+  return { fecha: raw.slice(0, 19).replace('T', ' '), ts: Number.isFinite(ts) ? ts : null, texto: texto.slice(0, 200), extra: extra.slice(0, 300), origen };
+}
+function movs(o) {
+  const out = [], seen = new Set();
+  for (const k of Object.keys(o)) {
+    if (!MOV_ARR.test(k) || !Array.isArray(o[k])) continue;
+    const origen = /histor|status|estado/i.test(k) ? 'Dropi' : 'Transportadora';
+    for (const m of o[k]) { const it = movItem(m, origen); if (!it) continue; const key = it.origen + '|' + it.fecha + '|' + it.texto; if (seen.has(key)) continue; seen.add(key); out.push(it); }
+  }
+  const cur = strOf(o.status);
+  if (cur && !out.some((m) => m.origen === 'Dropi' && m.texto === cur)) out.push({ fecha: String(o.updated_at || o.created_at || '').slice(0, 19).replace('T', ' '), ts: Date.parse(o.updated_at || o.created_at) || null, texto: cur, extra: '', origen: 'Dropi', actual: true });
+  const tc0 = Date.parse(o.created_at);
+  if (Number.isFinite(tc0) && !out.some((m) => m.origen === 'Dropi' && m.ts != null && Math.abs(m.ts - tc0) < 120000)) out.push({ fecha: String(o.created_at).slice(0, 19).replace('T', ' '), ts: Date.parse(o.created_at) || null, texto: 'Pedido creado', extra: '', origen: 'Dropi', creado: true });
+  return out.sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0) || b.fecha.localeCompare(a.fecha)).slice(0, 80);
+}
+const lastMov = (o) => { const m = movs(o).find((x) => x.origen === 'Transportadora' && x.texto) || movs(o).find((x) => x.texto && !x.creado); return m ? m.texto.slice(0, 120) : ''; };
 
 function inPeriod(list, d) {
   if (!d || d === 'all') return list;

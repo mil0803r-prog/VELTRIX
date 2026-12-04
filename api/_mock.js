@@ -31,6 +31,7 @@ function orders(n) {
       distribution_company: (() => { const ci = Math.floor(R() * k.carr.length); return { id: k.carrId[ci], name: k.carr[ci] }; })(),
       shipping_guide: 'G' + (500000 + i * 7),
       orderdetails: [{ quantity: qty, supplier_price: cost, product: { id: 100 + p, name: PRODS[p], user: { name: SUPS[p % SUPS.length] } } }],
+      histories: (() => { const base = ['PENDIENTE', 'GUIA_GENERADA', 'PREPARADO PARA TRANSPORTADORA', 'EN RUTA'], t0 = created.getTime(), end = new Date(created.getTime() + (2 + R() * 6) * 864e5).getTime(), n = status === 'PENDIENTE' ? 1 : status === 'GUIA_GENERADA' ? 2 : 4, steps = base.slice(0, n); if (!['PENDIENTE', 'GUIA_GENERADA', 'EN RUTA'].includes(status)) steps.push(status); return steps.map((st, j) => ({ status: st, created_at: new Date(t0 + (end - t0) * (j / Math.max(1, steps.length - 1)) * 0.9 + j * 3600e3).toISOString() })); })(),
       guia_movements: status === 'NOVEDAD' ? [{ description: 'Cliente no responde', created_at: created.toISOString() }] : [],
     });
   }

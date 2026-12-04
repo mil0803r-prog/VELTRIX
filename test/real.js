@@ -27,7 +27,7 @@ const srv = http.createServer((req, res) => {
       return send(200, { isSuccess: true, objects: [{ id: 1, department_id: 15, name: 'ZAPOPAN', cod_dane: '14120' }, { id: 2, department_id: 15, name: 'GUADALAJARA', cod_dane: '14039' }, { id: 9, department_id: 3, name: 'COYOACAN', cod_dane: '09003' }] });
     }
     if (u === '/integrations/orders/myorders' && req.method === 'POST') { seen.orders.push(JSON.parse(raw || '{}')); return send(200, { isSuccess: true, objects: { id: 555 } }); }
-    if (u === '/integrations/orders/myorders' && req.method === 'GET') return send(200, { isSuccess: true, objects: [{ id: 555, status: estadoReal, created_at: '2026-12-03T10:00:00Z', name: 'A', surname: 'B', phone: '5512345678', total_order: 200, shipping_amount: 99, orderdetails: [], distribution_company: { name: 'TIUI' } }] });
+    if (u === '/integrations/orders/myorders' && req.method === 'GET') return send(200, { isSuccess: true, objects: [{ id: 555, status: estadoReal, created_at: '2026-12-03T10:00:00Z', name: 'A', surname: 'B', phone: '5512345678', total_order: 200, shipping_amount: 99, orderdetails: [], distribution_company: { name: 'TIUI' }, histories: [{ id: 1, status: 'PENDIENTE CONFIRMACION', created_at: '2026-12-03T10:00:00Z' }, { id: 2, status: 'GUIA_GENERADA', created_at: '2026-12-03T12:30:00Z' }], quality_post_movements: [{ id: 9, order_id: 555, tracking_status: 'En ruta de entrega', sucursal: 'CDMX Norte', created_at: '2026-12-04T08:15:00Z' }] }] });
     send(404, { message: 'ruta no simulada: ' + u });
   });
 });
@@ -66,6 +66,10 @@ srv.listen(0, async () => {
     r = await C({ carrier_name: 'Ampm' }); assert.equal(r.code, 400); assert.match(r.body.error, /ID de la transportadora Ampm/);
     r = await C({ carrier_name: 'SERVIENTREGA' }); assert.equal(r.code, 400, 'una transportadora que no es de México se rechaza');
     r = await call({ a: 'crearestado', c: '1' }); assert.equal(r.code, 200); assert.equal(r.body.estados[0].id, '555'); assert.equal(r.body.estados[0].estado, 'PENDIENTE CONFIRMACION', 'estado real de Dropi');
+    r = await call({ a: 'rastreo', c: '1', q: '555' }); const mv = r.body.resultados[0].movs;
+    assert.ok(mv.some((m) => m.origen === 'Dropi' && m.texto === 'GUIA_GENERADA' && m.fecha === '2026-12-03 12:30:00'), 'historial de estados de Dropi con hora exacta');
+    assert.ok(mv.some((m) => m.origen === 'Transportadora' && m.texto === 'En ruta de entrega' && /CDMX Norte/.test(m.extra)), 'movimiento de la transportadora con su texto y detalle');
+    assert.ok(mv.every((m) => m.texto), 'ningún paso sin texto'); assert.equal(mv[0].origen, 'Transportadora', 'el más reciente primero');
     estadoReal = 'CONFIRMADO'; r = await call({ a: 'crearestado', c: '1' }); assert.equal(r.body.estados[0].estado, 'CONFIRMADO', 'se actualiza en vivo (sin caché)');
     r = await C({ distribution_company_id: 6 }); assert.equal(r.code, 200); assert.deepEqual(seen.orders.at(-1).distributionCompany, { id: 6 });
     r = await C({}); assert.equal(r.code, 200); assert.ok(!('distributionCompany' in seen.orders.at(-1)), 'sin transportadora = Dropi elige');
