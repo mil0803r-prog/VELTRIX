@@ -205,6 +205,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
     <div id="db-extra"></div>
   </section>
   <section id="adm"><div class="bar2"><div class="seg" id="adm-bar"></div></div><iframe id="adm-if" title="Panel Dropi"></iframe></section>
+  <section id="gol"><div class="bar2"><div class="seg" id="gol-bar"></div></div><iframe id="gol-if" title="Panel Golden"></iframe></section>
   <section id="ped"><div class="bar2"><div class="seg" id="ped-bar"></div></div><iframe id="ped-if" title="Subir pedido"></iframe></section>
   <section id="ras">
     <div class="card flat"><form class="row" id="rf2"><input id="rq" placeholder="Guía, número de pedido, teléfono o nombre…" style="flex:1;min-width:220px" required minlength="3" maxlength="60"><button class="btn pri">Rastrear</button></form></div>
@@ -306,6 +307,7 @@ $('ic-s').innerHTML=IC.search;document.querySelectorAll('#bnav button').forEach(
 const SEC=[
  {id:'dash',t:'Dashboard',ic:'grid',g:'',h:'Resumen de la <em>tienda</em>',s:'Cómo va tu negocio'},
  {id:'adm',t:'Admin Dropi',ic:'truck',g:'PEDIDOS',h:'Admin <em>Dropi</em>',s:'Pedidos, proveedores, favoritos y gestión'},
+ {id:'gol',t:'Panel Golden',ic:'trend',g:'PEDIDOS',h:'Panel <em>Golden</em>',s:'Rentabilidad real, novedades, humano contra IA, efectividad, finanzas, clientes y pauta'},
  {id:'ped',t:'Subir pedido',ic:'plus',g:'PEDIDOS',h:'Subir <em>pedido</em>',s:'Cree pedidos en Dropi con todos los datos que pide'},
  {id:'ras',t:'Rastreo de guías',ic:'mp',g:'PEDIDOS',h:'Rastreo de <em>guías</em>',s:'Encuentre un pedido y vea sus movimientos'},
  {id:'cob',t:'Cobertura',ic:'map',g:'PEDIDOS',h:'Cobertura de <em>transportadoras</em>',s:'Dónde llega cada transportadora con recaudo y en cuántos días'},
@@ -363,7 +365,7 @@ $('nav').onclick=e=>{const p=e.target.closest('[data-pin]');if(p){e.stopPropagat
 function go(id){const s=SEC.find(x=>x.id===id);if(!s)return;cur=id;ST.cur=id;save();
   document.querySelectorAll('main section').forEach(x=>x.classList.toggle('on',x.id===id));
   $('h1').innerHTML=s.h;$('hsub').textContent=s.s;$('hi').innerHTML=svg(s.ic);$('main').scrollTo({top:0});document.body.classList.remove('nav-open');navHTML();document.querySelectorAll('#bnav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
-  ({dash:()=>dash(),adm:openAdm,ped:openPed,ras:()=>$('rq').focus(),din:loadDin,net:loadNet,reg:loadReg,cob:loadCob,meta:loadMeta,calc:clInit})[id]();observe()}
+  ({dash:()=>dash(),adm:openAdm,gol:openGol,ped:openPed,ras:()=>$('rq').focus(),din:loadDin,net:loadNet,reg:loadReg,cob:loadCob,meta:loadMeta,calc:clInit})[id]();observe()}
 // ---------- barra de cuentas / segmentos con pastilla deslizante ----------
 function seg(id,items,active,cb){const el=$(id);el.innerHTML='<i class="pill-bg"></i>'+items.map(([k,v,t])=>`<button data-k="${esc(k)}" class="${String(k)===String(active)?'on':''}" ${t?`title="${esc(t)}"`:''}>${v}</button>`).join('');
   const move=()=>{const b=el.querySelector('button.on'),bg=el.querySelector('.pill-bg');if(b&&bg){bg.style.left=b.offsetLeft+'px';bg.style.width=b.offsetWidth+'px'}};
@@ -375,6 +377,7 @@ function openPed(){accSeg('ped-bar',openPed);const f=$('ped-if'),u='/subir-pedid
 // El boton «Enviar al cliente» de Favoritos (Admin Dropi) abre Subir pedido con ese producto
 addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||!d||d.vx!=='add'||!Number.isInteger(d.id)||!CU.some(x=>x.n===d.c))return;if(e.source!==$('adm-if').contentWindow)return;
   ACT=d.c;ST.adm=ACT;save();go('ped');$('ped-if').src='/subir-pedido?c='+d.c+'&add='+d.id});
+function openGol(){accSeg('gol-bar',openGol);const f=$('gol-if'),u='/panel-golden?c='+ACT;if(!f.src.endsWith(u))f.src=u}
 function openAdm(){accSeg('adm-bar',openAdm);const f=$('adm-if'),u='/pedidos-dropi?c='+ACT;if(!f.src.endsWith(u))f.src=u}
 // ---------- dashboard ----------
 let LAST=null,busy=false;
@@ -465,7 +468,7 @@ $('acc-edit').onclick=accOpen;$('me-card').onclick=accOpen;$('me-card').onkeydow
 $('acc-x').onclick=accClose;$('acc-ov').onclick=e=>{if(e.target===$('acc-ov'))accClose()};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('acc-ov').hidden)accClose()});
 $('acc-ok').onclick=async()=>{const b=$('acc-ok');b.disabled=true;
   try{let r=null;for(const i of $('acc-list').querySelectorAll('input')){const n=Number(i.dataset.n),c=CU.find(x=>x.n===n),v=i.value.trim();if(v!==c.nombre&&!(v===''&&c.nombre===c.pais))r=await post('cuentas',{n,nombre:v})}
-   if(r){CU=r.cuentas;['adm-if','ped-if'].forEach(id=>{const f=$(id);if(f.src)f.contentWindow.location.reload()});navHTML();rerender();dash();toast('Nombres guardados')}else toast('No hay cambios');accClose()}
+   if(r){CU=r.cuentas;['adm-if','ped-if','gol-if'].forEach(id=>{const f=$(id);if(f.src)f.contentWindow.location.reload()});navHTML();rerender();dash();toast('Nombres guardados')}else toast('No hay cambios');accClose()}
   catch(e){toast(e.message)}finally{b.disabled=false}};
 /* ---------- cobertura de transportadoras ---------- */
 const CB={d:null,tab:'buscar',sel:new Set(),lim:80,es:null};
@@ -780,7 +783,7 @@ function observe(){document.querySelectorAll('.rv:not(.in)').forEach(x=>io.obser
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}},{passive:true});
 // ---------- moneda: MXN <-> soles ----------
 function curSave(){try{localStorage.setItem('vx_mode',CUR.mode);localStorage.setItem('vx_pen',String(CUR.pen))}catch(e){}ST.mode=CUR.mode;save()}
-function rerender(){({dash:()=>dash(),adm:()=>{},ped:()=>{},ras:()=>{},din:loadDin,net:loadNet,reg:loadReg,cob:()=>{},meta:()=>{if(MT.d)metaDraw()},calc:calc})[cur]();}
+function rerender(){({dash:()=>dash(),adm:()=>{},gol:()=>{},ped:()=>{},ras:()=>{},din:loadDin,net:loadNet,reg:loadReg,cob:()=>{},meta:()=>{if(MT.d)metaDraw()},calc:calc})[cur]();}
 function curBtn(){const b=$('cur-btn');if(b)b.textContent=CUR.mode==='pen'?'S/':'MX$'}
 function curUI(){curBtn();$('cur-btn').onclick=()=>$('cur-seg').querySelector('[data-k='+(CUR.mode==='pen'?'mxn':'pen')+']').click();seg('cur-seg',[['pen','Soles S/'],['mxn','Pesos MXN']],CUR.mode,k=>{CUR.mode=k;curBtn();curSave();rerender();toast(k==='pen'?'Mostrando en soles (S/)':'Mostrando en pesos (MXN)')});
   const el=$('cur');el.insertAdjacentHTML('beforeend',`<label title="Soles por cada 1 peso mexicano">1 MXN = S/ <input id="rate" type="number" min="0.001" max="99" step="0.001" value="${CUR.pen}"></label>`);

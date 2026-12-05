@@ -98,3 +98,16 @@ Variables en Vercel (y redesplegar):
 - `META_API_VERSION` (opcional): por defecto `v23.0`.
 
 Sin el token, la sección avisa qué falta (en modo demo muestra datos de ejemplo). Prueba: `node test/meta.js` usa una API de Meta falsa.
+
+## Panel Golden
+Sección «Panel Golden» (menú PEDIDOS, o directo en `/panel-golden?c=N`). Reúne: rentabilidad y la cuenta paso a paso (utilidad estimada, ya recibida y conservadora), alarma de novedades (menos de 24 h nueva, 24–48 h por vencer, más de 48 h vencida), humano contra IA (formulario web, bot de Chatea, Claude y equipo), decisiones para ti, semáforo de despacho con recomendación de cobro, redactor de WhatsApp de hasta 5 piezas, plantillas de Chatea, envío masivo con ritmo antibaneo, efectividad (Mi operación y Todo Dropi), finanzas, clientes con huella y pauta Meta.
+
+| Variable | Para qué |
+|---|---|
+| `DROPI_TOKEN`, `DROPI_TOKEN_2…4` | Pedidos y estados de cada cuenta |
+| `META_ACCESS_TOKEN` | Pauta en vivo (sin él, copia guardada de la cuenta mx) |
+| `CHATEA_TOKEN`, `CHATEA_TOKEN_2…4` + `CHATEA_API_BASE` | Plantillas y envíos por WhatsApp. **Sin ellos todo es simulación: no se envía nada.** Rutas ajustables con `CHATEA_PATH_TEMPLATES` y `CHATEA_PATH_SEND`; hay que confirmarlas con la documentación de Chatea |
+| `GOLDEN_KEY` | Clave que usan los chats de Claude para el registro de la IA (`gdia`) y para crear decisiones (`gddecisiones`, `op: nueva`) con la cabecera `x-golden-key` |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Guarda decisiones, registro de la IA, clientes a mano y huellas |
+
+Cómo se sabe quién vendió: lo anotado en el registro de la IA es Claude; un pedido con rastro de Chatea es el bot; con número de pedido de tienda es formulario web; el resto, equipo humano. Cada envío exige la casilla con nombre y número del destinatario. Prueba: `node test/golden.js`.

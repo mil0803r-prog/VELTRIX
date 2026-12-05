@@ -408,6 +408,7 @@ async function route(req, res, q) {
       }
       return json(res, 200, { pen: await store.get('settings', 'fxpen', DEF_PEN()) });
     }
+    if (/^gd/.test(a)) return require('./_golden').handle(a, q, body, req, res, { allOrders, slim, groupOf, movs, semCtx, evaluar, build, store, key, json, num, norm, S, DEMO });
     if (a === 'retiros') {
       const cur = await store.get('settings', key('retiros'), []);
       if (req.method === 'POST') {
