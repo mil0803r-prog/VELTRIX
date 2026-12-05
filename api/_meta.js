@@ -1,4 +1,4 @@
-// Meta Ads: lee SOLO la cuenta publicitaria fija (por defecto "ERICK LANZADOR mx") con la API Graph de Meta.
+// Meta Ads: lee TODAS las cuentas publicitarias del token (o las de META_AD_ACCOUNT_ID) con la API Graph de Meta.
 // Variables de Vercel: META_ACCESS_TOKEN (obligatoria, permiso ads_read), META_AD_ACCOUNT_ID (opcional, por defecto la cuenta mx),
 // META_API_VERSION (opcional). El token nunca sale al navegador y la cuenta NO se puede cambiar desde la URL.
 const ACCOUNT = () => String(process.env.META_AD_ACCOUNT_ID || '1426099046336722').replace(/\D/g, '');
@@ -20,10 +20,10 @@ function rango(q) {
 
 // ---- llamada a Graph con caché corta y paginación ----
 const cache = new Map();
-async function graph(path, params, { paginas = 1 } = {}) {
+async function graph(path, params, { paginas = 1, ttl = 0 } = {}) {
   const t = TOKEN(); if (!t) throw Object.assign(new Error('Falta META_ACCESS_TOKEN'), { code: 503, sinMeta: true });
   const key = t + path + JSON.stringify(params) + paginas;
-  const hit = cache.get(key); if (hit && Date.now() - hit.ts < 120000) return hit.data;
+  const hit = cache.get(key); if (hit && Date.now() - hit.ts < ttl) return hit.data;
   let url = `${BASE()}/${VERSION()}/${path}?` + new URLSearchParams({ ...params, access_token: t }), out = [], last = null;
   for (let i = 0; i < paginas && url; i++) {
     const r = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -78,53 +78,102 @@ function resultado(f, objetivo) {
   return { n: f.clicsEnlace, tipo: 'clics en enlace' };
 }
 
-// ---- consultas ----
-async function cuenta() {
-  const j = await graph('act_' + ACCOUNT(), { fields: 'name,currency,account_status,disable_reason,timezone_name,amount_spent,balance,spend_cap' });
-  const st = { 1: 'Activa', 2: 'Deshabilitada', 3: 'Con pago pendiente', 7: 'En revisión de riesgo', 8: 'En período de gracia', 9: 'En período de gracia', 100: 'Cierre pendiente', 101: 'Cerrada', 201: 'Cualquier', 202: 'Cerrada' };
-  return { id: ACCOUNT(), nombre: j.name, moneda: j.currency, estado: st[j.account_status] || String(j.account_status), activa: j.account_status === 1, zona: j.timezone_name, gastoTotal: num(j.amount_spent) / 100, saldo: num(j.balance) / 100 };
+// ---- varias cuentas ----
+// Sin META_AD_ACCOUNT_ID se leen TODAS las cuentas publicitarias que el token puede ver (/me/adaccounts); con la variable
+// (una o varias separadas por coma) solo esas. Solo lectura (ads_read). El token nunca sale al navegador.
+const store = require('./_store');
+const MONEY = ['gasto', 'cpc', 'cpm', 'valorCompras', 'cpa', 'costoConversacion', 'costoLead', 'costoResultado', 'presupuestoDia', 'presupuestoTotal'];
+const ADD = ['gasto', 'impresiones', 'alcance', 'clics', 'clicsEnlace', 'vistasPagina', 'contenido', 'carrito', 'checkout', 'compras', 'valorCompras', 'conversaciones', 'leads'];
+async function listaCuentas() {
+  const env = String(process.env.META_AD_ACCOUNT_ID || '').split(',').map((x) => x.replace(/\D/g, '')).filter(Boolean);
+  const j = await graph('me/adaccounts', { fields: 'account_id,name,currency,account_status,timezone_name,amount_spent,balance', limit: 100 }, { paginas: 3, ttl: 3600000 });
+  let l = (Array.isArray(j) ? j : []).map((c) => ({ id: String(c.account_id), nombre: c.name, moneda: c.currency, st: c.account_status, zona: c.timezone_name, gastoTotal: num(c.amount_spent) / 100, saldo: num(c.balance) / 100 }));
+  if (env.length) l = env.map((id) => l.find((c) => c.id === id) || { id, nombre: 'Cuenta ' + id, moneda: 'USD', st: 1, gastoTotal: 0, saldo: 0 });
+  return l;
+}
+const ESTADO = { 1: 'Activa', 2: 'Deshabilitada', 3: 'Con pago pendiente', 7: 'En revisión de riesgo', 8: 'En período de gracia', 9: 'En período de gracia', 100: 'Cierre pendiente', 101: 'Cerrada', 201: 'Cerrada', 202: 'Cerrada' };
+let PEN = 0.2; // soles por peso mexicano (se lee del panel); todo se muestra en MXN cuando hay varias cuentas
+async function fx() { try { PEN = Number(await store.get('settings', 'fxpen', 0.2)) || 0.2; } catch (e) { /* queda el último */ } }
+const factor = (mo) => (mo === 'PEN' ? 1 / PEN : 1);
+const conv = (o, k) => { const r = { ...o }; for (const m of MONEY) if (typeof r[m] === 'number') r[m] = r2(r[m] * k); return r; };
+function sumar(list) {
+  const t = {}; for (const k of ADD) t[k] = list.reduce((a, f) => a + (f[k] || 0), 0);
+  t.gasto = r2(t.gasto); t.valorCompras = r2(t.valorCompras);
+  t.ctr = t.impresiones ? r2((t.clicsEnlace / t.impresiones) * 100) : 0; t.cpc = t.clicsEnlace ? r2(t.gasto / t.clicsEnlace) : 0; t.cpm = t.impresiones ? r2((t.gasto / t.impresiones) * 1000) : 0;
+  t.frecuencia = t.alcance ? r2(t.impresiones / t.alcance) : 0; t.roas = t.gasto && t.valorCompras ? r2(t.valorCompras / t.gasto) : 0; t.cpa = t.compras ? r2(t.gasto / t.compras) : 0;
+  t.costoConversacion = t.conversaciones ? r2(t.gasto / t.conversaciones) : 0; t.costoLead = t.leads ? r2(t.gasto / t.leads) : 0; return t;
+}
+// elige las cuentas pedidas (q.cta = id o «all») y corre fn en cada una; devuelve [{cu, r}]
+async function porCuentas(q, fn) {
+  await fx(); const todas = await listaCuentas(); if (!todas.length) throw Object.assign(new Error('El token no ve ninguna cuenta publicitaria: asígnalas al usuario del sistema con permiso «Ver rendimiento».'), { code: 404 });
+  const id = String(q.cta || 'all').replace(/\D/g, ''), sel = id ? todas.filter((c) => c.id === id) : todas;
+  const use = sel.length ? sel : todas;
+  const multi = use.length > 1, out = [];
+  for (let i = 0; i < use.length; i += 4) out.push(...await Promise.all(use.slice(i, i + 4).map(async (cu) => ({ cu, r: await fn(cu.id) }))));
+  return { todas, use, multi, out, k: (cu) => (multi ? factor(cu.moneda) : 1) };
 }
 
+async function cuenta(q) {
+  const P = await porCuentas(q, async () => null), un = P.use.length === 1 ? P.use[0] : null;
+  const lista = P.todas.map((c) => ({ id: c.id, nombre: c.nombre, moneda: c.moneda, estado: ESTADO[c.st] || String(c.st), activa: c.st === 1 }));
+  const k = (c) => (P.multi ? factor(c.moneda) : 1);
+  return {
+    id: un ? un.id : 'all', nombre: un ? un.nombre : 'Todas las cuentas (' + P.use.length + ')', moneda: P.multi ? 'MXN' : un.moneda,
+    estado: un ? (ESTADO[un.st] || String(un.st)) : P.use.some((c) => c.st === 1) ? 'Activa' : 'Sin cuentas activas', activa: P.use.some((c) => c.st === 1),
+    zona: un ? un.zona : '', gastoTotal: r2(P.use.reduce((a, c) => a + c.gastoTotal * k(c), 0)), saldo: r2(P.use.reduce((a, c) => a + c.saldo * k(c), 0)), cuentas: lista, seleccion: un ? un.id : 'all',
+  };
+}
+
+const rgp = (rg) => (rg.date_preset ? { date_preset: rg.date_preset } : { time_range: rg.time_range });
 async function resumen(q) {
-  const rg = rango(q), base = { level: 'account', fields: FIELDS, ...(rg.date_preset ? { date_preset: rg.date_preset } : { time_range: rg.time_range }) };
-  const [tot, dia] = await Promise.all([
-    graph(`act_${ACCOUNT()}/insights`, base),
-    graph(`act_${ACCOUNT()}/insights`, { ...base, time_increment: 1, limit: 100 }, { paginas: 2 }),
-  ]);
-  const t = fila((tot[0]) || {});
-  return { rango: rg.clave, totales: t, dias: dia.map((d) => ({ fecha: d.date_start, ...fila(d) })).sort((a, b) => a.fecha.localeCompare(b.fecha)) };
+  const rg = rgp(rango(q)), base = { level: 'account', fields: FIELDS, ...rg };
+  const P = await porCuentas(q, async (id) => {
+    const [tot, dia] = await Promise.all([graph(`act_${id}/insights`, base), graph(`act_${id}/insights`, { ...base, time_increment: 1, limit: 100 }, { paginas: 2 })]);
+    return { t: fila(tot[0] || {}), d: dia.map((d) => ({ fecha: d.date_start, ...fila(d) })) };
+  });
+  const tot = sumar(P.out.map(({ cu, r }) => conv(r.t, P.k(cu)))), por = new Map();
+  for (const { cu, r } of P.out) for (const d of r.d) { const l = por.get(d.fecha) || []; l.push(conv(d, P.k(cu))); por.set(d.fecha, l); }
+  return { rango: rango(q).clave, totales: tot, dias: [...por].map(([fecha, l]) => ({ fecha, ...sumar(l) })).sort((a, b) => a.fecha.localeCompare(b.fecha)), cuentas: P.use.length };
 }
 
 async function niveles(q) {
-  const lvl = LEVELS[q.nivel] || 'campaign', rg = rango(q);
+  const lvl = LEVELS[q.nivel] || 'campaign', rg = rgp(rango(q));
   const idf = lvl + '_id', nmf = lvl + '_name';
   const objf = lvl === 'campaign' ? 'id,name,effective_status,objective,daily_budget,lifetime_budget,start_time'
     : lvl === 'adset' ? 'id,name,effective_status,campaign_id,daily_budget,lifetime_budget,optimization_goal'
       : 'id,name,effective_status,adset_id,campaign_id';
   const edge = { campaign: 'campaigns', adset: 'adsets', ad: 'ads' }[lvl];
-  const [ins, objs, camps] = await Promise.all([
-    graph(`act_${ACCOUNT()}/insights`, { level: lvl, fields: `${idf},${nmf},campaign_name,${FIELDS}`, ...(rg.date_preset ? { date_preset: rg.date_preset } : { time_range: rg.time_range }), limit: 200 }, { paginas: 5 }),
-    graph(`act_${ACCOUNT()}/${edge}`, { fields: objf, limit: 200 }, { paginas: 5 }),
-    lvl === 'campaign' ? Promise.resolve([]) : graph(`act_${ACCOUNT()}/campaigns`, { fields: 'id,name,objective', limit: 200 }, { paginas: 3 }),
-  ]);
-  const im = new Map(ins.map((x) => [String(x[idf]), x])), cm = new Map(camps.map((c) => [String(c.id), c]));
-  const rows = objs.map((o) => {
-    const i = im.get(String(o.id)) || {}, f = fila(i);
-    const camp = lvl === 'campaign' ? o : cm.get(String(o.campaign_id)) || {};
-    const res = resultado(f, camp.objective);
-    return {
-      id: String(o.id), nombre: o.name || i[nmf] || '', estado: o.effective_status || '', campana: lvl === 'campaign' ? undefined : (camp.name || i.campaign_name || ''),
-      objetivo: camp.objective || '', presupuestoDia: o.daily_budget ? num(o.daily_budget) / 100 : null, presupuestoTotal: o.lifetime_budget ? num(o.lifetime_budget) / 100 : null,
-      ...f, resultados: res.n, tipoResultado: res.tipo, costoResultado: res.n ? r2(f.gasto / res.n) : 0,
-    };
+  const P = await porCuentas(q, async (id) => {
+    const [ins, objs, camps] = await Promise.all([
+      graph(`act_${id}/insights`, { level: lvl, fields: `${idf},${nmf},campaign_name,${FIELDS}`, ...rg, limit: 200 }, { paginas: 25 }),
+      graph(`act_${id}/${edge}`, { fields: objf, limit: 200 }, { paginas: 25 }),
+      lvl === 'campaign' ? Promise.resolve([]) : graph(`act_${id}/campaigns`, { fields: 'id,name,objective', limit: 200 }, { paginas: 10 }),
+    ]);
+    return { ins, objs, camps };
   });
-  return { nivel: lvl, rango: rg.clave, filas: rows };
+  const rows = [];
+  for (const { cu, r } of P.out) {
+    const im = new Map(r.ins.map((x) => [String(x[idf]), x])), cm = new Map(r.camps.map((c) => [String(c.id), c]));
+    for (const o of r.objs) {
+      const i = im.get(String(o.id)) || {}, f = conv(fila(i), P.k(cu));
+      const camp = lvl === 'campaign' ? o : cm.get(String(o.campaign_id)) || {};
+      const res = resultado(f, camp.objective);
+      rows.push({
+        id: String(o.id), cuenta: P.multi ? cu.nombre : undefined, nombre: o.name || i[nmf] || '', estado: o.effective_status || '', campana: lvl === 'campaign' ? undefined : (camp.name || i.campaign_name || ''),
+        objetivo: camp.objective || '', presupuestoDia: o.daily_budget ? r2(num(o.daily_budget) / 100 * P.k(cu)) : null, presupuestoTotal: o.lifetime_budget ? r2(num(o.lifetime_budget) / 100 * P.k(cu)) : null,
+        ...f, resultados: res.n, tipoResultado: res.tipo, costoResultado: res.n ? r2(f.gasto / res.n) : 0,
+      });
+    }
+  }
+  return { nivel: lvl, rango: rango(q).clave, filas: rows };
 }
 
 async function regiones(q) {
-  const rg = rango(q);
-  const j = await graph(`act_${ACCOUNT()}/insights`, { level: 'account', breakdowns: 'region', fields: FIELDS, ...(rg.date_preset ? { date_preset: rg.date_preset } : { time_range: rg.time_range }), limit: 100 }, { paginas: 3 });
-  return { rango: rg.clave, filas: j.map((x) => ({ region: x.region, ...fila(x) })).sort((a, b) => b.gasto - a.gasto) };
+  const rg = rgp(rango(q));
+  const P = await porCuentas(q, (id) => graph(`act_${id}/insights`, { level: 'account', breakdowns: 'region', fields: FIELDS, ...rg, limit: 100 }, { paginas: 3 }));
+  const por = new Map();
+  for (const { cu, r } of P.out) for (const x of r) { const l = por.get(x.region) || []; l.push(conv(fila(x), P.k(cu))); por.set(x.region, l); }
+  return { rango: rango(q).clave, filas: [...por].map(([region, l]) => ({ region, ...sumar(l) })).sort((a, b) => b.gasto - a.gasto) };
 }
 
 // ---- demo (solo con VELTRIX_DEMO y sin token) ----
@@ -143,20 +192,29 @@ function demo(a, q) {
   return null;
 }
 
+// Actualización controlada: lo último que se leyó queda guardado y se muestra siempre (también al recargar la página).
+// Solo el botón Actualizar (q.fresh=1) vuelve a consultar a Meta, y como mucho una vez cada 2 minutos.
+const MIN = 120000;
 async function handle(q) {
   const a = q.a;
   if (!/^meta(cuenta|niveles|reg)?$/.test(a)) return null;
   if (!TOKEN()) {
     if (DEMO()) return demo(a, q);
     const sn = desdeSnap(a, q); if (sn) return sn;
-    return { error: 'Meta Ads necesita la variable META_ACCESS_TOKEN en Vercel (token con permiso ads_read) y redesplegar. Solo se lee la cuenta «ERICK LANZADOR mx».', code: 503, sinMeta: true };
+    return { error: 'Meta Ads necesita la variable META_ACCESS_TOKEN en Vercel (token con permiso ads_read) y redesplegar.', code: 503, sinMeta: true };
   }
+  const key = require('crypto').createHash('sha256').update(TOKEN()).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || 'all') }), col = 'metacache';
+  let hit = null; try { hit = await store.get(col, key, null); } catch (e) { /* sin caché */ }
+  const edad = hit ? Date.now() - hit.ts : Infinity, quiere = String(q.fresh) === '1';
+  if (hit && (!quiere || edad < MIN)) return { ...hit.data, actualizado: hit.ts, proxima: hit.ts + MIN, esperar: quiere ? Math.ceil((MIN - edad) / 1000) : 0 };
   try {
-    if (a === 'metacuenta') return await cuenta();
-    if (a === 'meta') return await resumen(q);
-    if (a === 'metaniveles') return await niveles(q);
-    return await regiones(q);
-  } catch (e) { return { error: e.message, code: e.code && e.code >= 400 ? e.code : 502 }; }
+    const data = a === 'metacuenta' ? await cuenta(q) : a === 'meta' ? await resumen(q) : a === 'metaniveles' ? await niveles(q) : await regiones(q);
+    const ts = Date.now(); try { await store.set(col, key, { ts, data }); } catch (e) { /* sin caché */ }
+    return { ...data, actualizado: ts, proxima: ts + MIN, esperar: 0 };
+  } catch (e) {
+    if (hit) return { ...hit.data, actualizado: hit.ts, proxima: hit.ts + MIN, esperar: 0, aviso: 'No se pudo actualizar (' + e.message + '). Se muestra lo último guardado.' };
+    return { error: e.message, code: e.code && e.code >= 400 ? e.code : 502 };
+  }
 }
 
 // ---- instantánea (sin token): datos reales de la cuenta mx guardados en data/meta-mx.json ----

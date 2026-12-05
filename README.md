@@ -85,11 +85,11 @@ Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» 
 
 ## Meta Ads
 
-Sección **Meta Ads** (grupo Marketing): lee **solo** la cuenta publicitaria «ERICK LANZADOR mx» (ID `1426099046336722`; la cuenta no se puede cambiar desde la URL). Muestra gasto, resultados (compras o conversaciones de WhatsApp según el objetivo de cada campaña), costo por resultado, ventas y ROAS, impresiones, alcance, clics en enlace, CTR, CPC, CPM y frecuencia, una gráfica por día, el embudo (impresiones → clics → vistas → carrito → pago → compras) y tablas por **campaña, conjunto, anuncio, región y día** con filtros (período o fechas, estado, búsqueda, orden, solo con gasto). Los importes salen en la moneda de la cuenta (soles) y se pueden ver en pesos con el interruptor del tablero.
+Sección **Meta Ads** (grupo Marketing): lee **todas** las cuentas publicitarias que ve el token (solo lectura, `ads_read`) y deja elegir «Todas» o una en concreto (con varias, todo se muestra en pesos). Los datos solo cambian con el botón **Actualizar**, como mucho cada 2 minutos; recargar la página muestra lo último guardado sin consultar a Meta. Muestra gasto, resultados (compras o conversaciones de WhatsApp según el objetivo de cada campaña), costo por resultado, ventas y ROAS, impresiones, alcance, clics en enlace, CTR, CPC, CPM y frecuencia, una gráfica por día, el embudo (impresiones → clics → vistas → carrito → pago → compras) y tablas por **campaña, conjunto, anuncio, región y día** con filtros (período o fechas, estado, búsqueda, orden, solo con gasto). Los importes salen en la moneda de la cuenta (soles) y se pueden ver en pesos con el interruptor del tablero.
 
 Variables en Vercel (y redesplegar):
 - `META_ACCESS_TOKEN` (obligatoria): token con permiso `ads_read` (Business Settings → Usuarios del sistema → generar token). Solo se usa en el servidor.
-- `META_AD_ACCOUNT_ID` (opcional): por defecto `1426099046336722`.
+- `META_AD_ACCOUNT_ID` (opcional): una o varias cuentas separadas por coma; sin ella se leen todas las del token.
 - `META_API_VERSION` (opcional): por defecto `v23.0`.
 
 Sin el token, la sección avisa qué falta (en modo demo muestra datos de ejemplo). Prueba: `node test/meta.js` usa una API de Meta falsa.

@@ -298,7 +298,7 @@ const SEC=[
  {id:'ped',t:'Subir pedido',ic:'plus',g:'PEDIDOS',h:'Subir <em>pedido</em>',s:'Cree pedidos en Dropi con todos los datos que pide'},
  {id:'ras',t:'Rastreo de guías',ic:'mp',g:'PEDIDOS',h:'Rastreo de <em>guías</em>',s:'Encuentre un pedido y vea sus movimientos'},
  {id:'cob',t:'Cobertura',ic:'map',g:'PEDIDOS',h:'Cobertura de <em>transportadoras</em>',s:'Dónde llega cada transportadora con recaudo y en cuántos días'},
- {id:'meta',t:'Meta Ads',ic:'mega',g:'MARKETING',h:'Meta <em>Ads</em>',s:'Cuenta ERICK LANZADOR mx · gasto, resultados y campañas'},
+ {id:'meta',t:'Meta Ads',ic:'mega',g:'MARKETING',h:'Meta <em>Ads</em>',s:'Todas tus cuentas · gasto, resultados y campañas'},
  {id:'din',t:'Dinero',ic:'usd',g:'FINANZAS',h:'Dinero y <em>retiros</em>',s:'Lo que ha sacado de cada cuenta'},
  {id:'net',t:'Utilidad neta',ic:'trend',g:'FINANZAS',h:'Utilidad <em>neta</em>',s:'Lo que queda después de la publicidad'},
  {id:'reg',t:'Registro diario',ic:'book',g:'FINANZAS',h:'Registro <em>diario</em>',s:'Gasto y ventas día a día'},
@@ -570,13 +570,13 @@ function semDraw(){const lv=semLvl();if(lv==='estados'&&!SM.est)return;const car
   $('sm-t').innerHTML=(L.length?`${L.length>SHOW?`<p class="cob-leg">Se muestran ${SHOW} de ${nf0(L.length)}. Usa los filtros o la búsqueda para acotar.</p>`:''}${drill?'<p class="cob-leg">Toca una fila para bajar un nivel.</p>':''}<table class="tbl mc cob-hm"><thead><tr><th>${head}</th>${lv==='colonias'?'<th>CP</th>':''}<th>${lv==='colonias'?'Más rápida':'Promedio'}</th>${cols.map(c=>`<th>${esc(c.nombre)}</th>`).join('')}${lv==='colonias'?'':'<th>Colonias</th>'}</tr></thead><tbody>${R.map((x,i)=>`<tr data-i="${i}" style="${drill?'cursor:pointer':'cursor:default'}"><td data-l="${head}"><b>${esc(x.name)}</b></td>${lv==='colonias'?`<td class="h" data-l="CP">${x.cp}</td>`:''}<td class="h" data-l="${lv==='colonias'?'Más rápida':'Promedio'}"><span class="cob-t ${SEMC(x.v)}">${x.v===null?'s/d':nf(x.v,1)+' d'}</span></td>${cols.map(c=>`<td class="h" data-l="${esc(c.nombre)}">${cell(c,x)}</td>`).join('')}${lv==='colonias'?'':`<td class="h" data-l="Colonias">${nf0(x.n)}</td>`}</tr>`).join('')}</tbody></table>`:`<div class="mut" style="padding:10px">Ningún ${lv==='estados'?'estado':lv==='municipios'?'municipio':'resultado'} cumple los filtros.</div>`);
   if(drill)$('sm-t').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>{const x=R[tr.dataset.i];if(lv==='estados')$('sm-e').value=String(x.idx);else $('sm-mu').value=x.raw;semLoad()})}
 function norm0(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
-/* ===== Meta Ads (solo la cuenta ERICK LANZADOR mx) ===== */
-const MT={per:'last_7d',desde:'',hasta:'',tab:'campaign',cm:'gasto',d:null,acc:null,rows:{},reg:null};
+/* ===== Meta Ads (todas las cuentas publicitarias) ===== */
+const MT={per:'last_7d',desde:'',hasta:'',tab:'campaign',cm:'gasto',d:null,acc:null,rows:{},reg:null,cta:(()=>{try{return localStorage.getItem('mt_cta')||'all'}catch(e){return'all'}})(),fresh:0};
 const mtMoney=(n,d=2)=>{const mo=(MT.acc&&MT.acc.moneda)||'PEN',v=Number(n||0);
   if(mo==='PEN')return CUR.mode==='pen'?'S/ '+nf(v,d):'MX$ '+nf(v/(CUR.pen||0.2),d);
   if(mo==='MXN')return CUR.mode==='pen'?'S/ '+nf(v*(CUR.pen||0.2),d):'MX$ '+nf(v,d);
   return mo+' '+nf(v,d)};
-const mtq=(x={})=>({p:MT.per,...(MT.desde&&MT.hasta?{desde:MT.desde,hasta:MT.hasta}:{}),...x});
+const mtq=(x={})=>({cta:MT.cta,...(MT.fresh?{fresh:1}:{}),p:MT.per,...(MT.desde&&MT.hasta?{desde:MT.desde,hasta:MT.hasta}:{}),...x});
 const MT_REG={'Mexico City':'Ciudad de México','State of Mexico':'Estado de México','Nuevo Leon':'Nuevo León','Queretaro':'Querétaro','San Luis Potosi':'San Luis Potosí','Yucatan':'Yucatán','Michoacan':'Michoacán','Mexico':'México'};
 const MT_EST={ACTIVE:['Activa',''],PAUSED:['Pausada','n'],CAMPAIGN_PAUSED:['Campaña pausada','n'],ADSET_PAUSED:['Conjunto pausado','n'],WITH_ISSUES:['Con problemas','s'],DISAPPROVED:['Rechazado','s'],PENDING_REVIEW:['En revisión','m'],IN_PROCESS:['En proceso','m'],ARCHIVED:['Archivada','n'],DELETED:['Eliminada','n']};
 function loadMeta(){
@@ -585,19 +585,20 @@ function loadMeta(){
     seg('mt-cm',[['gasto','Gasto'],['resultados','Resultados'],['clicsEnlace','Clics'],['compras','Compras']],MT.cm,k=>{MT.cm=k;metaChart()});
     seg('mt-tabs',[['campaign','Campañas'],['adset','Conjuntos'],['ad','Anuncios'],['reg','Regiones'],['dias','Días']],MT.tab,k=>{MT.tab=k;metaTab()});
     $('mt-ok').onclick=()=>{const a=$('mt-d1').value,b=$('mt-d2').value;if(!a||!b||a>b)return toast('Elige una fecha desde y una hasta válidas');MT.desde=a;MT.hasta=b;$('mt-per').querySelectorAll('button').forEach(x=>x.classList.remove('on'));metaFetch()};
-    $('mt-rf').onclick=()=>{MT.rows={};MT.reg=null;metaFetch()};
+    $('mt-rf').onclick=()=>{const w=MT.acc&&MT.acc.proxima?Math.ceil((MT.acc.proxima-Date.now())/1000):0;if(w>0)return toast('Meta se puede actualizar cada 2 minutos: faltan '+w+' s');MT.rows={};MT.reg=null;MT.acc=null;MT.fresh=1;metaFetch()};
     ['mt-st','mt-o','mt-g'].forEach(i=>$(i).onchange=metaTable);$('mt-q').oninput=metaTable}
   if(!MT.d)metaFetch()}
 async function metaFetch(){
   $('mt-err').innerHTML='';$('mt-k').innerHTML=Array.from({length:8},()=>'<div class="card skel" style="height:96px"></div>').join('');
   try{
-    if(!MT.acc)MT.acc=await api('metacuenta');
-    MT.d=await api('meta',mtq());MT.rows={};MT.reg=null;metaDraw()}
-  catch(e){MT.d=null;$('mt-k').innerHTML='';$('mt-t').innerHTML='';$('mt-ch').innerHTML='';$('mt-fn').innerHTML='';
+    if(!MT.acc)MT.acc=await api('metacuenta',mtq({p:undefined}));
+    MT.d=await api('meta',mtq());MT.fresh=0;MT.acc.proxima=MT.d.proxima||MT.acc.proxima;MT.acc.actualizado=MT.d.actualizado||MT.acc.actualizado;if(MT.d.esperar)toast('Ya estaba actualizado: Meta se puede actualizar cada 2 minutos');if(MT.d.aviso)toast(MT.d.aviso);MT.rows={};MT.reg=null;metaDraw()}
+  catch(e){MT.fresh=0;MT.d=null;$('mt-k').innerHTML='';$('mt-t').innerHTML='';$('mt-ch').innerHTML='';$('mt-fn').innerHTML='';
     $('mt-err').innerHTML=`<div class="err">${esc(e.message)}${/META_ACCESS_TOKEN/.test(e.message)?'<br><small>Crea un token en Meta (Business Settings → Usuarios del sistema) con el permiso <b>ads_read</b>, guárdalo en Vercel como <b>META_ACCESS_TOKEN</b> y redespliega.</small>':''}</div>`}}
 function metaDraw(){
   const a=MT.acc||{},d=MT.d;if(!d)return;
-  $('mt-acc').innerHTML=`<b>${esc(a.nombre||'Cuenta Meta')}</b><span class="cob-t ${a.activa?'':'s'}">${esc(a.estado||'')}</span><span class="mut">ID ${esc(a.id||'')} · moneda ${esc(a.moneda||'')} · ${esc(a.zona||'')}</span><span class="mut">Gastado en total: ${mtMoney(a.gastoTotal,0)}</span>${a.demo?'<span class="cob-t m">DEMO</span>':''}${a.instantanea?`<span class="cob-t m" title="${esc(a.rangoFijo||'')}">Copia del ${esc(a.instantanea)}</span>`:''}${a.rangoFijo?`<span class="mut" style="flex-basis:100%;color:var(--warn,#b45309)">${esc(a.rangoFijo)} Los botones de período no cambian estos datos.</span>`:''}<span class="mut" style="margin-left:auto">Los importes salen en ${a.moneda==='PEN'?'soles, la moneda de la cuenta':esc(a.moneda)}${CUR.mode==='mxn'&&a.moneda==='PEN'?' (convertidos a pesos con el tipo de cambio del tablero)':''}</span>`;
+  $('mt-acc').innerHTML=`<b>${esc(a.nombre||'Cuenta Meta')}</b><span class="cob-t ${a.activa?'':'s'}">${esc(a.estado||'')}</span>${a.cuentas&&a.cuentas.length?`<select id="mt-cs" aria-label="Cuenta publicitaria"><option value="all">Todas las cuentas (${a.cuentas.length})</option>${a.cuentas.map(c=>`<option value="${esc(c.id)}"${String(MT.cta)===String(c.id)?' selected':''}>${esc(c.nombre)} · ${esc(c.moneda)}</option>`).join('')}</select>`:''}<span class="mut">${a.id==='all'?'Todo en MX$':'ID '+esc(a.id||'')+' · moneda '+esc(a.moneda||'')}</span><span class="mut">Gastado en total: ${mtMoney(a.gastoTotal,0)}</span>${a.actualizado?`<span class="cob-t m" title="Los datos solo cambian al pulsar Actualizar (máx. una vez cada 2 min)">Actualizado ${new Date(a.actualizado).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</span>`:''}${a.demo?'<span class="cob-t m">DEMO</span>':''}${a.instantanea?`<span class="cob-t m" title="${esc(a.rangoFijo||'')}">Copia del ${esc(a.instantanea)}</span>`:''}${a.rangoFijo?`<span class="mut" style="flex-basis:100%;color:var(--warn,#b45309)">${esc(a.rangoFijo)} Los botones de período no cambian estos datos.</span>`:''}<span class="mut" style="margin-left:auto">Los importes salen en ${a.moneda==='PEN'?'soles, la moneda de la cuenta':esc(a.moneda)}${CUR.mode==='mxn'&&a.moneda==='PEN'?' (convertidos a pesos con el tipo de cambio del tablero)':''}</span>`;
+  if($('mt-cs'))$('mt-cs').onchange=e=>{MT.cta=e.target.value;try{localStorage.setItem('mt_cta',MT.cta)}catch(x){}MT.acc=null;MT.rows={};MT.reg=null;metaFetch()};
   const t=d.totales,res=t.compras?{n:t.compras,l:'compras',c:t.cpa}:{n:t.conversaciones,l:'conversaciones',c:t.costoConversacion};
   const K=[['Gasto',mtMoney(t.gasto),'en el período'],[res.l==='compras'?'Compras':'Conversaciones',nf0(res.n),res.n?'costo '+mtMoney(res.c)+' c/u':'sin resultados'],
     ['Ventas (compras)',mtMoney(t.valorCompras),t.roas?'ROAS '+nf(t.roas,2)+'x':'sin compras'],['Impresiones',nf0(t.impresiones),'alcance '+nf0(t.alcance)],
