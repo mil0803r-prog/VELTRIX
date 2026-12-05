@@ -134,7 +134,8 @@ async function chat(req, body) {
   if (!limite(ip)) return { code: 429, body: { error: 'Demasiadas preguntas seguidas. Espera unos minutos.' } };
   const msgs = limpiar(body.messages);
   if (!msgs) return { code: 400, body: { error: 'Escribe una pregunta' } };
-  const messages = [{ role: 'system', content: SYSTEM }, ...msgs], usadas = [];
+  const foco = { log: 'Logística y CRM (novedades, semáforo, humano contra IA)', efe: 'Efectividad de entrega', fin: 'Finanzas', cli: 'Clientes', pau: 'Pauta Meta' }[body.tema];
+  const messages = [{ role: 'system', content: SYSTEM + (foco ? '\n\nEste es el sub chat de ' + foco + ': empieza por la herramienta de esa pestaña y responde sobre ese tema.' : '') }, ...msgs], usadas = [];
   try {
     for (let paso = 0; paso < MAX_PASOS; paso++) {
       const r = await crear(messages), ch = r.choices && r.choices[0], m = ch && ch.message;
