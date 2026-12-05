@@ -74,7 +74,17 @@ html.emb header{margin:0 0 6px}html.emb .per{margin-bottom:6px}html.emb #upd{mar
 @media(max-width:640px){body{padding:8px 8px 40px}.nov,.ped,.cli{grid-template-columns:1fr}
 .tabs{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:8px -8px;padding:0 8px}.tab{flex:none;padding:8px 11px;min-width:0}.tab span{display:none}.tab b{white-space:nowrap}
 .card.flat{padding:10px 11px}.big{padding:11px 12px}.paso{grid-template-columns:repeat(2,1fr);gap:6px}.two{gap:8px}.per .btn{padding:6px 9px}.per input[type=date]{flex:1;min-width:110px}
-.tbl th,.tbl td{padding:5px 6px}.alarm{padding:8px 10px}}
+.tbl th,.tbl td{padding:5px 6px}.alarm{padding:8px 10px}
+/* celular: todo en columnas ordenadas, sin textos amontonados ni tablas cortadas */
+header.top{gap:8px}header.top>div:first-child{flex:1 1 100%}
+.per{width:100%;gap:6px}.per .btn{flex:1 1 0;text-align:center;justify-content:center;padding:7px 4px}.per input[type=date]{flex:1 1 calc(50% - 40px);min-width:0;width:auto}
+.top>.btn,.top>select,.top>a.btn{flex:1 1 calc(50% - 6px);text-align:center;justify-content:center}.top>label,.top>input,.top>.sp{flex:1 1 100%}.top>.sp{display:none}
+.card .hd{flex-wrap:wrap}.card .hd h2{flex:1 1 100%}.card .hd .sp{display:none}.card .hd .btn{flex:1 1 0}
+.tw{margin:0 -11px;padding:0 11px;-webkit-overflow-scrolling:touch}.tw .tbl{min-width:560px}.tw .tbl th:first-child,.tw .tbl td:first-child{position:sticky;left:0;background:var(--solid);z-index:1;min-width:130px;white-space:normal}
+.acs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.acs .btn{text-align:center;justify-content:center;padding:7px 3px;font-size:11px;white-space:normal;line-height:1.15;min-height:34px;display:flex;align-items:center}
+.acs>input,.acs>select,.acs>label,.acs>p{grid-column:1/-1;min-width:0!important;width:100%}.cn{grid-template-columns:1fr 1fr}.cn .chip{white-space:normal;justify-content:center;text-align:center;min-width:0}.cn>.xs{grid-column:1/-1;margin-top:2px}.pd .top{flex-wrap:wrap}.pd .tg{justify-content:flex-start}
+.nc .h{flex-wrap:wrap}
+body{padding-bottom:84px}html.emb body{padding-bottom:84px}}
 </style></head><body>
 <header class="top"><div><h1>Panel <em>Golden</em></h1><small id="sub">Centro de control de tu operación contra entrega</small></div><div class="per" id="per"></div><span class="sp"></span>
 <span class="sm mut">Dropi:</span><select id="selC" aria-label="Elegir Dropi"></select><a class="btn sm" id="bTra" target="_blank" rel="noopener">Trazabilidad</a><button class="btn sm" id="bCon" type="button">Conexiones</button><button class="btn pri sm" id="bAct" type="button">Actualizar</button></header>
