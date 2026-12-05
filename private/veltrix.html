@@ -136,7 +136,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 .mt-two{margin-top:14px}.mt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mt-h h3{margin:0}.mt-f{grid-template-columns:2fr 1fr 1.2fr auto}
 .mt-ch{width:100%;height:180px;display:block}.mt-ch .mtb{fill:#16a34a;opacity:.85}.mt-ch .mtb:hover{opacity:1}.mt-ch text{fill:var(--mut);font-size:10px}.mt-ch .gl{stroke:var(--line);stroke-width:1}
 .mt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mt-chips span{flex:1 1 90px;background:var(--soft,rgba(0,0,0,.04));border-radius:10px;padding:8px 10px}.mt-chips small{display:block;font-size:11px;color:var(--mut,#6b7280)}.mt-chips b{font-size:15px}.mt-fn{display:grid;gap:8px}.mt-fr{display:grid;grid-template-columns:120px 1fr 120px;gap:10px;align-items:center;font-size:12.5px}.mt-fb{height:18px;border-radius:9px;background:var(--line);overflow:hidden}.mt-fb i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#16a34a,#34d399)}.mt-fr b{text-align:right;font-variant-numeric:tabular-nums}.mt-fr small{display:block;color:var(--mut);font-size:10.5px;text-align:right}
-#mt-t table td.h,#mt-t table th.h{text-align:right;font-variant-numeric:tabular-nums}.mt-sub{display:block;color:var(--mut);font-size:11px;font-weight:400;white-space:normal}.mt-note{padding:10px 14px;color:var(--mut);font-size:12.5px}
+#mt-t.scroll{overflow:auto;max-height:75vh;-webkit-overflow-scrolling:touch}#mt-t .mt-tb th,#mt-t .mt-tb td{white-space:nowrap}#mt-t .mt-tb th:first-child,#mt-t .mt-tb td:first-child{position:sticky;left:0;min-width:150px;max-width:200px;white-space:normal;background:var(--solid);z-index:2;box-shadow:2px 0 0 var(--line)}#mt-t .mt-tb th:first-child{z-index:4}#mt-t .mt-tb tr.tot td{font-weight:700;background:var(--card2);position:sticky;bottom:0}#mt-t .mt-tb tr.tot td:first-child{z-index:3}#mt-t table td.h,#mt-t table th.h{text-align:right;font-variant-numeric:tabular-nums}.mt-sub{display:block;color:var(--mut);font-size:11px;font-weight:400;white-space:normal}.mt-note{padding:10px 14px;color:var(--mut);font-size:12.5px}
 @media(max-width:820px){.mt-f{grid-template-columns:1fr 1fr}.mt-f input{grid-column:1/-1}.mt-fr{grid-template-columns:90px 1fr 96px}}
 @media(max-width:820px){.cob-sf2{grid-template-columns:1fr}.cob-sf{grid-template-columns:1fr 1fr}.cob-sf input{grid-column:1/-1}.cob-sf button{grid-column:1/-1}.cob-cv{grid-template-columns:1fr}.cob-cd .st{grid-template-columns:1fr 1fr}.cob-ec{grid-template-columns:1fr 1fr}.cob-bar{grid-template-columns:90px 1fr auto}}
 .ia-rf{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
@@ -212,7 +212,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
    <div class="two mt-two" style="margin-top:14px"><div class="card"><div class="mt-h"><h3>Embudo de WhatsApp</h3></div><div id="mt-fw"></div></div>
     <div class="card"><div class="mt-h"><h3>Embudo de landing</h3></div><div id="mt-fl"></div></div></div>
    <div class="bar2" style="margin-top:14px"><div class="seg" id="mt-tabs"></div></div>
-   <div class="cob-sf mt-f"><input id="mt-q" type="search" placeholder="Buscar por nombre…" aria-label="Buscar"><select id="mt-st" aria-label="Estado"><option value="">Todos los estados</option><option value="ACTIVE">Activas</option><option value="PAUSED">Pausadas</option></select><select id="mt-o" aria-label="Orden"><option value="gasto">Mayor gasto</option><option value="resultados">Más resultados</option><option value="costo">Menor costo por resultado</option><option value="ctr">Mayor CTR</option><option value="roas">Mayor ROAS</option><option value="nombre">Por nombre</option></select><label class="ia-ck"><input type="checkbox" id="mt-g" checked> Solo con gasto</label></div>
+   <div class="cob-sf mt-f"><input id="mt-q" type="search" placeholder="Buscar por nombre…" aria-label="Buscar"><select id="mt-st" aria-label="Estado"><option value="">Todos los estados</option><option value="ACTIVE">Activas</option><option value="PAUSED">Pausadas</option></select><select id="mt-o" aria-label="Orden"><option value="gasto">Mayor gasto</option><option value="resultados">Más resultados</option><option value="costo">Menor costo por resultado</option><option value="ctr">Mayor CTR</option><option value="roas">Mayor ROAS</option><option value="nombre">Por nombre</option></select><label class="ia-ck"><input type="checkbox" id="mt-g"> Solo con gasto</label></div>
    <div class="card scroll flat" style="margin-top:10px" id="mt-t"></div>
   </section>
   <section id="din"><div class="bar2"><div class="seg" id="din-bar"></div></div>
@@ -641,9 +641,37 @@ function metaTable(){
   const sum=k=>L.reduce((s,x)=>s+(x[k]||0),0),tg=sum('gasto'),ti=sum('impresiones'),tl=sum('clicsEnlace'),tv=sum('valorCompras'),tr=sum('resultados');
   const head={campaign:'Campaña',adset:'Conjunto de anuncios',ad:'Anuncio',reg:'Región',dias:'Día'}[t];
   if(!L.length){$('mt-t').innerHTML='<div class="mt-note">Nada que mostrar con estos filtros. Prueba quitar «Solo con gasto» o cambiar el período.</div>';return}
-  $('mt-t').innerHTML=`<table class="tbl mc"><thead><tr><th>${head}</th>${lv?'<th class="h">Presup./día</th>':''}<th class="h">Gasto</th><th class="h">Resultados</th><th class="h">Costo / resultado</th><th class="h">Impresiones</th><th class="h">Clics enlace</th><th class="h">CTR</th><th class="h">CPC</th><th class="h">CPM</th><th class="h">Frec.</th><th class="h">Compras</th><th class="h">ROAS</th></tr></thead><tbody>
-   ${L.map(x=>{const e=MT_EST[x.estado]||[x.estado,'n'];return`<tr><td data-l="${head}"><b>${esc(x.nombre)}</b>${lv?`<span class="mt-sub"><span class="cob-t ${e[1]}">${esc(e[0])}</span>${x.campana?' · '+esc(x.campana):''}</span>`:''}</td>${lv?`<td class="h" data-l="Presup./día">${x.presupuestoDia?mtMoney(x.presupuestoDia,0):'—'}</td>`:''}<td class="h" data-l="Gasto"><b>${mtMoney(x.gasto)}</b></td><td class="h" data-l="Resultados">${x.resultados?nf0(x.resultados)+`<span class="mt-sub">${esc(x.tipoResultado)}</span>`:'—'}</td><td class="h" data-l="Costo / resultado">${x.costoResultado?mtMoney(x.costoResultado):'—'}</td><td class="h" data-l="Impresiones">${nf0(x.impresiones)}</td><td class="h" data-l="Clics enlace">${nf0(x.clicsEnlace)}</td><td class="h" data-l="CTR">${nf(x.ctr,2)}%</td><td class="h" data-l="CPC">${x.cpc?mtMoney(x.cpc):'—'}</td><td class="h" data-l="CPM">${x.cpm?mtMoney(x.cpm):'—'}</td><td class="h" data-l="Frec.">${x.frecuencia?nf(x.frecuencia,2):'—'}</td><td class="h" data-l="Compras">${x.compras?nf0(x.compras):'—'}</td><td class="h" data-l="ROAS">${x.roas?nf(x.roas,2)+'x':'—'}</td></tr>`}).join('')}
-   <tr class="tot"><td data-l="${head}"><b>Total (${L.length})</b></td>${lv?'<td class="h" data-l="Presup./día"></td>':''}<td class="h" data-l="Gasto"><b>${mtMoney(tg)}</b></td><td class="h" data-l="Resultados">${nf0(tr)}</td><td class="h" data-l="Costo / resultado">${tr?mtMoney(tg/tr):'—'}</td><td class="h" data-l="Impresiones">${nf0(ti)}</td><td class="h" data-l="Clics enlace">${nf0(tl)}</td><td class="h" data-l="CTR">${ti?nf(tl/ti*100,2)+'%':'—'}</td><td class="h" data-l="CPC">${tl?mtMoney(tg/tl):'—'}</td><td class="h" data-l="CPM">${ti?mtMoney(tg/ti*1000):'—'}</td><td class="h" data-l="Frec."></td><td class="h" data-l="Compras">${nf0(sum('compras'))}</td><td class="h" data-l="ROAS">${tv&&tg?nf(tv/tg,2)+'x':'—'}</td></tr></tbody></table>`}
+  // columnas como en Ads Manager: se desplazan a la derecha y la primera (el nombre) queda fija
+  const m0=(v,d=2)=>v?mtMoney(v,d):'—',n0=v=>v?nf0(v):'—',pct=(a,b)=>b?nf(a/b*100,2)+'%':'—',dv=(a,b)=>b?mtMoney(a/b):'—';
+  const C=[
+   lv&&['Presup./día',x=>x.presupuestoDia?mtMoney(x.presupuestoDia,0):'—',null],
+   ['Gasto',x=>`<b>${mtMoney(x.gasto)}</b>`,T=>mtMoney(T.gasto)],
+   ['Resultados',x=>x.resultados?nf0(x.resultados)+`<span class="mt-sub">${esc(x.tipoResultado)}</span>`:'—',T=>nf0(T.resultados)],
+   ['Costo / resultado',x=>m0(x.costoResultado),T=>dv(T.gasto,T.resultados)],
+   ['Alcance',x=>n0(x.alcance),T=>n0(T.alcance)],
+   ['Impresiones',x=>n0(x.impresiones),T=>n0(T.impresiones)],
+   ['Frecuencia',x=>x.frecuencia?nf(x.frecuencia,2):'—',T=>T.alcance?nf(T.impresiones/T.alcance,2):'—'],
+   ['CPM',x=>m0(x.cpm),T=>T.impresiones?mtMoney(T.gasto/T.impresiones*1000):'—'],
+   ['Clics (todos)',x=>n0(x.clics),T=>n0(T.clics)],
+   ['Clics en enlace',x=>n0(x.clicsEnlace),T=>n0(T.clicsEnlace)],
+   ['CTR (enlace)',x=>nf(x.ctr,2)+'%',T=>pct(T.clicsEnlace,T.impresiones)],
+   ['CPC (enlace)',x=>m0(x.cpc),T=>dv(T.gasto,T.clicsEnlace)],
+   ['Vistas de la página',x=>n0(x.vistasPagina),T=>n0(T.vistasPagina)],
+   ['Contenido visto',x=>n0(x.contenido),T=>n0(T.contenido)],
+   ['Añadir al carrito',x=>n0(x.carrito),T=>n0(T.carrito)],
+   ['Iniciar pago',x=>n0(x.checkout),T=>n0(T.checkout)],
+   ['Compras',x=>n0(x.compras),T=>n0(T.compras)],
+   ['Costo / compra',x=>m0(x.cpa),T=>dv(T.gasto,T.compras)],
+   ['Valor de compras',x=>m0(x.valorCompras),T=>m0(T.valorCompras)],
+   ['ROAS',x=>x.roas?nf(x.roas,2)+'x':'—',T=>T.gasto&&T.valorCompras?nf(T.valorCompras/T.gasto,2)+'x':'—'],
+   ['Conversaciones',x=>n0(x.conversaciones),T=>n0(T.conversaciones)],
+   ['Costo / conversación',x=>m0(x.costoConversacion),T=>dv(T.gasto,T.conversaciones)],
+   ['Clientes potenciales',x=>n0(x.leads),T=>n0(T.leads)]
+  ].filter(Boolean);
+  const T={};['gasto','resultados','alcance','impresiones','clics','clicsEnlace','vistasPagina','contenido','carrito','checkout','compras','valorCompras','conversaciones','leads'].forEach(k=>T[k]=sum(k));
+  $('mt-t').innerHTML=`<p class="cob-leg" style="margin:0 0 8px">${L.length} ${esc(head.toLowerCase())}${L.length===1?'':'s'} · desliza hacia la derecha para ver todas las métricas</p><table class="tbl mt-tb"><thead><tr><th>${head}</th>${C.map(c=>`<th class="h">${c[0]}</th>`).join('')}</tr></thead><tbody>
+   ${L.map(x=>{const e=MT_EST[x.estado]||[x.estado,'n'];return`<tr><td><b>${esc(x.nombre)}</b>${lv?`<span class="mt-sub"><span class="cob-t ${e[1]}">${esc(e[0])}</span>${x.campana?' · '+esc(x.campana):''}</span>`:''}</td>${C.map(c=>`<td class="h">${c[1](x)}</td>`).join('')}</tr>`}).join('')}
+   <tr class="tot"><td><b>Total (${L.length})</b></td>${C.map(c=>`<td class="h">${c[2]?c[2](T):''}</td>`).join('')}</tr></tbody></table>`}
 
 function rkInit(){if(rkInit.d)return;rkInit.d=1;$('rk-c').innerHTML='<option value="">Todas las transportadoras</option>'+CB.d.carriers.map(c=>`<option value="${c.k}">${esc(c.nombre)}</option>`).join('');
   ['rk-b','rk-c','rk-o','rk-m'].forEach(i=>{$(i).onchange=cobRank});cobRank()}
