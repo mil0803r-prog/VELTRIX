@@ -86,10 +86,12 @@ const MONEY = ['gasto', 'cpc', 'cpm', 'valorCompras', 'cpa', 'costoConversacion'
 const ADD = ['gasto', 'impresiones', 'alcance', 'clics', 'clicsEnlace', 'vistasPagina', 'contenido', 'carrito', 'checkout', 'compras', 'valorCompras', 'conversaciones', 'leads'];
 async function listaCuentas() {
   const env = String(process.env.META_AD_ACCOUNT_ID || '').split(',').map((x) => x.replace(/\D/g, '')).filter(Boolean);
-  const j = await graph('me/adaccounts', { fields: 'account_id,name,currency,account_status,timezone_name,amount_spent,balance', limit: 100 }, { paginas: 3, ttl: 3600000 });
-  let l = (Array.isArray(j) ? j : []).map((c) => ({ id: String(c.account_id), nombre: c.name, moneda: c.currency, st: c.account_status, zona: c.timezone_name, gastoTotal: num(c.amount_spent) / 100, saldo: num(c.balance) / 100 }));
-  if (env.length) l = env.map((id) => l.find((c) => c.id === id) || { id, nombre: 'Cuenta ' + id, moneda: 'USD', st: 1, gastoTotal: 0, saldo: 0 });
-  return l;
+  const F = 'account_id,name,currency,account_status,timezone_name,amount_spent,balance';
+  const map = (c) => ({ id: String(c.account_id), nombre: c.name, moneda: c.currency, st: c.account_status, zona: c.timezone_name, gastoTotal: num(c.amount_spent) / 100, saldo: num(c.balance) / 100 });
+  // con META_AD_ACCOUNT_ID se pide cada cuenta directo (no depende de la lista del token)
+  if (env.length) return Promise.all(env.map(async (id) => map(await graph('act_' + id, { fields: F }, { ttl: 3600000 }))));
+  const j = await graph('me/adaccounts', { fields: F, limit: 100 }, { paginas: 3, ttl: 3600000 });
+  return (Array.isArray(j) ? j : []).map(map);
 }
 const ESTADO = { 1: 'Activa', 2: 'Deshabilitada', 3: 'Con pago pendiente', 7: 'En revisión de riesgo', 8: 'En período de gracia', 9: 'En período de gracia', 100: 'Cierre pendiente', 101: 'Cerrada', 201: 'Cerrada', 202: 'Cerrada' };
 let PEN = 0.2; // soles por peso mexicano (se lee del panel); todo se muestra en MXN cuando hay varias cuentas
@@ -105,7 +107,7 @@ function sumar(list) {
 }
 // elige las cuentas pedidas (q.cta = id o «all») y corre fn en cada una; devuelve [{cu, r}]
 async function porCuentas(q, fn) {
-  await fx(); const todas = await listaCuentas(); if (!todas.length) throw Object.assign(new Error('El token no ve ninguna cuenta publicitaria: asígnalas al usuario del sistema con permiso «Ver rendimiento».'), { code: 404 });
+  await fx(); const todas = await listaCuentas(); if (!todas.length) throw Object.assign(new Error('El token no ve ninguna cuenta publicitaria: asígnalas al usuario del sistema con permiso «Ver rendimiento» (Configuración del negocio → Usuarios del sistema → Asignar activos) o pon su ID en META_AD_ACCOUNT_ID.'), { code: 404 });
   const id = String(q.cta || 'all').replace(/\D/g, ''), sel = id ? todas.filter((c) => c.id === id) : todas;
   const use = sel.length ? sel : todas;
   const multi = use.length > 1, out = [];
@@ -203,7 +205,7 @@ async function handle(q) {
     const sn = desdeSnap(a, q); if (sn) return sn;
     return { error: 'Meta Ads necesita la variable META_ACCESS_TOKEN en Vercel (token con permiso ads_read) y redesplegar.', code: 503, sinMeta: true };
   }
-  const key = require('crypto').createHash('sha256').update(TOKEN()).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || 'all') }), col = 'metacache';
+  const key = require('crypto').createHash('sha256').update(TOKEN() + '|' + (process.env.META_AD_ACCOUNT_ID || '')).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || 'all') }), col = 'metacache';
   let hit = null; try { hit = await store.get(col, key, null); } catch (e) { /* sin caché */ }
   const edad = hit ? Date.now() - hit.ts : Infinity, quiere = String(q.fresh) === '1';
   if (hit && (!quiere || edad < MIN)) return { ...hit.data, actualizado: hit.ts, proxima: hit.ts + MIN, esperar: quiere ? Math.ceil((MIN - edad) / 1000) : 0 };

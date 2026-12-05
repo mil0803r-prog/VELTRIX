@@ -7,6 +7,7 @@ const srv = http.createServer((req, res) => {
   const p = u.pathname.replace('act_2002','act_1426099046336722');
   if (p === '/v23.0/me/adaccounts') return send(200, { data: [{ account_id: '1426099046336722', name: 'ERICK LANZADOR mx', currency: 'PEN', account_status: 1, timezone_name: 'America/Lima', amount_spent: '84230', balance: '0' }, { account_id: '2002', name: 'Segunda mx', currency: 'MXN', account_status: 1, timezone_name: 'America/Mexico_City', amount_spent: '10000', balance: '0' }] });
   if (u.pathname.startsWith('/v23.0/act_2002')) calls2++;
+  if (u.pathname === '/v23.0/act_2002') return send(200, { account_id: '2002', name: 'Segunda mx', currency: 'MXN', account_status: 1, amount_spent: '10000', balance: '0' });
   if (p === '/v23.0/act_1426099046336722') return send(200, { name: 'ERICK LANZADOR mx', currency: 'PEN', account_status: 1, timezone_name: 'America/Lima', amount_spent: '84230', balance: '0' });
   if (p === '/v23.0/act_1426099046336722/insights') {
     const lv = u.searchParams.get('level'), act = [{ action_type: 'onsite_conversion.messaging_conversation_started_7d', value: '10' }, { action_type: 'link_click', value: '50' }, { action_type: 'omni_purchase', value: '2' }], av = [{ action_type: 'omni_purchase', value: '600' }];
@@ -41,11 +42,13 @@ const srv = http.createServer((req, res) => {
     // actualización: recargar no consulta a Meta; Actualizar sí, pero no antes de 2 minutos
     seen.length = 0; r = await m.handle({ a: 'meta', p: 'last_30d' }); assert.equal(seen.length, 0, 'recargar la página no consulta a Meta'); assert.ok(r.actualizado && r.proxima > Date.now());
     seen.length = 0; r = await m.handle({ a: 'meta', p: 'last_30d', fresh: '1' }); assert.equal(seen.length, 0, 'Actualizar antes de 2 min sirve lo guardado'); assert.ok(r.esperar > 0 && r.esperar <= 120);
-    const st = require('../api/_store'); const key = require('crypto').createHash('sha256').update('tok-secreto').digest('hex').slice(0, 8) + '|meta|' + JSON.stringify({ p: 'last_30d', d: '', h: '', n: '', c: 'all' }); const h = await st.get('metacache', key, null); h.ts -= 130000; await st.set('metacache', key, h);
+    const st = require('../api/_store'); const key = require('crypto').createHash('sha256').update('tok-secreto|').digest('hex').slice(0, 8) + '|meta|' + JSON.stringify({ p: 'last_30d', d: '', h: '', n: '', c: 'all' }); const h = await st.get('metacache', key, null); h.ts -= 130000; await st.set('metacache', key, h);
     seen.length = 0; r = await m.handle({ a: 'meta', p: 'last_30d', fresh: '1' }); assert.ok(seen.length > 0, 'pasados 2 min, Actualizar vuelve a leer Meta'); assert.equal(r.esperar, 0);
     // elegir una cuenta no consulta la otra
     calls2 = 0; await m.handle({ a: 'metaniveles', nivel: 'ad', cta: '1426099046336722' }); assert.equal(calls2, 0, 'solo la cuenta pedida');
     r = await m.handle({ a: 'meta', p: 'rm -rf', desde: 'x' }); assert.equal(r.rango, 'last_7d', 'periodo inválido -> valor seguro');
+    // por ID en la variable: no usa la lista del token
+    process.env.META_AD_ACCOUNT_ID = '2002'; seen.length = 0; r = await m.handle({ a: 'metacuenta', fresh: '1' }); assert.ok(!seen.some((u) => u.pathname.includes('me/adaccounts'))); assert.equal(r.nombre, 'Segunda mx'); delete process.env.META_AD_ACCOUNT_ID;
     process.env.META_ACCESS_TOKEN = 'malo'; r = await m.handle({ a: 'metacuenta' }); assert.equal(r.code, 401); assert.ok(!/malo/.test(r.error), 'el token no se filtra en el error');
     console.log('OK meta: todas las cuentas, conversión a MXN, actualización cada 2 min y errores');
   } catch (e) { console.error(e); process.exitCode = 1; } finally { srv.close(); }
