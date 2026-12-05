@@ -8,6 +8,8 @@ const MAX_TURNOS = 10, MAX_CHARS = 1500, MAX_PASOS = 7;
 const SYSTEM = `Eres el asistente de cobertura de VELTRIX, un panel de Dropi México. Hablas en español neutro, claro y directo, sin emojis.
 Tu usuario es un vendedor de dropshipping contra entrega (con recaudo) que lanza su PRIMERA campaña en México y está perdido: explica todo sin jerga y con ejemplos cortos.
 
+También tienes las 5 pestañas del Panel Golden como herramientas (golden_logistica, golden_efectividad, golden_finanzas, golden_clientes, golden_pauta) con los pedidos reales de la cuenta de Dropi elegida: úsalas para preguntas de dinero, novedades, devoluciones, clientes, quién vende mejor (humano o IA) y pauta. Nunca inventes cifras; los montos están en pesos MXN. Aquí solo lees: no envías mensajes ni cambias nada.
+
 Tienes herramientas que leen el Excel "Con Recaudo - Cobertura Transportadoras México" con 126.890 asentamientos (colonias) de 6 transportadoras: Afimex, AMPM, Coordi, Tiui, GoFast/Veloces y Quality Post. Reglas:
 - Responde SIEMPRE con datos de las herramientas. Si no tienes el dato, llama una herramienta; nunca inventes cifras, estados, tiempos ni transportadoras.
 - Los tiempos son días de entrega desde una bodega: "VALLE MÉXICO" (CDMX y alrededores, la que casi todas usan), MTY (Monterrey) y GDL (Guadalajara). Solo Coordi y Quality Post traen MTY y GDL; AMPM, Tiui y GoFast/Veloces solo Valle de México; Afimex no trae tiempos. Aclara siempre desde qué bodega hablas.
@@ -54,7 +56,33 @@ const TOOLS_BASE = [
   },
 ];
 
-const TOOLS = TOOLS_BASE.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+
+// ---- Panel Golden: las 5 pestañas como herramientas de solo lectura (usan la cuenta de Dropi elegida en el tablero) ----
+const PER = { type: 'string', description: 'Período: hoy, ayer, 7, 30, mes o all (por defecto 30)' };
+const GOLDEN = {
+  golden_logistica: { a: ['gdresumen', 'gdnovedades', 'gdactores', 'gdsemaforo'], d: 'Pestaña Logística y CRM: cuenta paso a paso (utilidad estimada/recibida), pedidos en novedad con horas, humano contra IA (formulario web, bot de Chatea, Claude, equipo) y semáforo de pedidos sin guía con la recomendación de cobro.' },
+  golden_efectividad: { a: ['gdefectividad'], d: 'Pestaña Efectividad de entrega (Mi operación): efectividad por producto, ciudad o transportadora. Efectividad = entregados ÷ (entregados + devueltos). Parámetro dim: productos, ciudades o transportadoras.' },
+  golden_finanzas: { a: ['gdfinanzas'], d: 'Pestaña Finanzas: las siete cifras del período (ventas, recibido, falta por recibir, ads, devoluciones, utilidad estimada y conservadora) y de qué origen viene cada venta.' },
+  golden_clientes: { a: ['gdclientes'], d: 'Pestaña Clientes: una fila por persona con pedidos, entregas, devoluciones y riesgo. Filtro f: riesgo, recompra, nuevos, camino, devolvio, manual; q busca por nombre o teléfono.' },
+  golden_pauta: { a: ['gdpauta'], d: 'Pestaña Pauta Meta: gasto (convertido a pesos), campañas/conjuntos/anuncios (nivel: campaign, adset, ad) y dónde se cierra la venta (landing o WhatsApp).' },
+};
+const TOOLS_GD = Object.entries(GOLDEN).map(([name, g]) => ({ type: 'function', function: { name, description: g.d, parameters: { type: 'object', properties: { periodo: PER, dim: { type: 'string' }, f: { type: 'string' }, q: { type: 'string' }, nivel: { type: 'string' } } } } }));
+async function golden(name, input, cuenta) {
+  const panel = require('./_dropipanel');
+  const out = {};
+  for (const a of GOLDEN[name].a) {
+    out[a] = await new Promise((resolve) => {
+      const res = { status() { return this; }, json: (b) => resolve(b) };
+      panel.handle({ method: 'GET', headers: {}, query: { a, c: cuenta, d: input.periodo || '30', dim: input.dim, f: input.f, q: input.q, nivel: input.nivel } }, res);
+    });
+    if (a === 'gdnovedades' && out[a].items) out[a].items = out[a].items.slice(0, 15);
+    if (a === 'gdsemaforo' && out[a].items) out[a].items = out[a].items.filter((x) => x.sinGuia).slice(0, 15);
+    if (a === 'gdclientes' && out[a].items) out[a].items = out[a].items.slice(0, 20).map((x) => ({ ...x, pantallazo: undefined }));
+    if (a === 'gdpauta') delete out[a].dias;
+  }
+  return out;
+}
+const TOOLS = [...TOOLS_BASE.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })), ...TOOLS_GD];
 
 function ejecutar(name, input) {
   input = input || {};
@@ -115,7 +143,7 @@ async function chat(req, body) {
         messages.push(m);
         for (const tc of m.tool_calls) {
           usadas.push(tc.function.name); let out, inp = {};
-          try { inp = JSON.parse(tc.function.arguments || '{}'); out = ejecutar(tc.function.name, inp); } catch (e) { out = { error: e.message }; }
+          try { inp = JSON.parse(tc.function.arguments || '{}'); out = GOLDEN[tc.function.name] ? await golden(tc.function.name, inp, Number(body.c) || 1) : ejecutar(tc.function.name, inp); } catch (e) { out = { error: e.message }; }
           messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(out).slice(0, 24000) });
         }
         continue;
@@ -133,4 +161,4 @@ async function chat(req, body) {
   }
 }
 
-module.exports = { chat, TOOLS, SYSTEM, ejecutar };
+module.exports = { chat, TOOLS, SYSTEM, ejecutar, golden };

@@ -37,5 +37,8 @@ const call = (q, method = 'GET', body, headers = {}) => new Promise((r) => { con
   r = await call({ a: 'gdenviar' }, 'POST', { tel: '525500001111', nombre: 'Ana', confirmacion: { nombre: 'Ana', tel: '525500001111' }, piezas: [{ tipo: 'texto', texto: '{Hola|Buenas} {nombre}' }] }); assert.ok(r.body.simulado && r.body.enviados === 1);
   r = await call({ a: 'gdenviar' }, 'POST', { tel: '525500001111', nombre: 'Ana', confirmacion: { nombre: 'Ana', tel: '525500001111' }, piezas: [{ tipo: 'archivo', archivo: { mime: 'application/x-msdownload', data: 'x' } }] }); assert.equal(r.code, 400);
   r = await call({ a: 'gdsalud' }); assert.ok(r.body.conexiones.find((x) => x.k === 'chatea' && !x.ok));
+  const ia = require('../api/_cobia');
+  const g = await ia.golden('golden_finanzas', { periodo: 'all' }, 1); assert.equal(g.gdfinanzas.cifras.length, 7, 'el asistente lee la pestaña Finanzas');
+  const l = await ia.golden('golden_logistica', {}, 1); assert.ok(l.gdnovedades.items.length <= 15 && l.gdresumen.cuentaPaso && l.gdactores.actores.length === 4);
   console.log('OK golden: cuenta, novedades, actores, IA, decisiones, semáforo, efectividad, finanzas, clientes, pauta y Chatea simulado');
 })().catch((e) => { console.error(e); process.exit(1); });

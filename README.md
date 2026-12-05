@@ -86,6 +86,8 @@ Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» 
 
 Botón flotante **Asistente** (abajo a la derecha, disponible en todo el panel): un chat con la IA de OpenAI que responde con los datos del Excel (consulta herramientas: ranking de estados por días de entrega, detalle de un estado, búsqueda por CP/colonia y resumen de transportadoras). Sirve, por ejemplo, para saber en qué estados se entrega en menos días o por dónde empezar la primera campaña. La pestaña **Ranking** de Cobertura muestra el ranking de estados por días de entrega y funciona sin IA.
 
+El asistente también lee las 5 pestañas del Panel Golden (Logística y CRM, Efectividad, Finanzas, Clientes y Pauta Meta) de la cuenta de Dropi que estés viendo, solo lectura: no envía mensajes ni cambia nada.
+
 Necesita la variable `OPENAI_API_KEY` en Vercel (y redesplegar). Opcional: `VELTRIX_IA_MODELO` (por defecto `gpt-4.1-mini`). Hay un límite de 20 preguntas cada 10 minutos por IP para cuidar el saldo. Pruebas: `node test/ia.js` usa un servidor falso, sin gastar saldo.
 
 ## Meta Ads

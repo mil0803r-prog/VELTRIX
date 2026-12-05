@@ -26,7 +26,7 @@ const srv = http.createServer((req, res) => {
     assert.equal(r.code, 200); assert.match(r.body.respuesta, /CIUDAD DE MÉXICO/); assert.deepEqual(r.body.herramientas, ['ranking_estados']);
     assert.equal(seen.length, 2, 'una vuelta de herramienta'); const first = seen[0].b;
     assert.equal(seen[0].auth, 'Bearer sk-test'); assert.equal(first.model, 'gpt-4.1-mini');
-    assert.ok(first.tools.length === 4 && first.messages[0].role === 'system' && first.messages[0].content.includes('Dropi'), 'envía herramientas e instrucciones');
+    assert.ok(first.tools.length === 9 && first.messages[0].role === 'system' && first.messages[0].content.includes('Dropi'), 'envía herramientas e instrucciones');
     const tr = seen[1].b.messages; assert.equal(tr[tr.length - 2].tool_calls[0].id, 'call_1'); assert.equal(tr[tr.length - 1].tool_call_id, 'call_1');
     r = await ia.chat(req, { messages: [{ role: 'user', content: 'boom' }] }); assert.equal(r.code, 502, 'clave inválida');
     // herramientas con datos reales y errores
