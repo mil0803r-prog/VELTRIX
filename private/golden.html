@@ -69,7 +69,7 @@ button.chip{cursor:pointer;font:inherit;font-size:11px;font-weight:650}button.ch
 @media(max-width:640px){body{padding:10px 10px 60px}.nov,.ped,.cli{grid-template-columns:1fr}}
 </style></head><body>
 <header><div><h1>Panel <em>Golden</em></h1><small id="sub">Centro de control de tu operación contra entrega</small></div><span class="sp"></span>
-<button class="btn sm" id="bCon" type="button">Conexiones</button><button class="btn pri sm" id="bAct" type="button">Actualizar</button></header>
+<span class="sm mut">Dropi:</span><select id="selC" aria-label="Elegir Dropi"></select><button class="btn sm" id="bCon" type="button">Conexiones</button><button class="btn pri sm" id="bAct" type="button">Actualizar</button></header>
 <div id="demo"></div>
 <div class="per" id="per"></div>
 <div class="sm mut" id="upd" style="margin-bottom:8px"></div>
@@ -240,5 +240,6 @@ function masivo(items){const deptos=[...new Set(items.map(x=>x.depto).filter(Boo
 $('bCon').onclick=async()=>{const s=await api('gdsalud');modal(`<h2>Conexiones y llaves</h2><p class="sm mut">Qué necesita cada pieza del panel. Los tokens se ponen como variables de entorno en Vercel y se vuelve a desplegar.</p>${s.conexiones.map(c=>`<div class="tpl"><div style="display:flex;gap:8px;align-items:center"><b>${esc(c.nombre)}</b><span class="sp"></span><span class="chip ${c.ok?'gn':'r'}">${c.ok?'Conectado':'Falta'}</span></div><div class="xs mut">Variable: <code>${esc(c.env)}</code> · ${esc(c.uso)}</div>${c.nota?`<div class="xs" style="color:var(--amb)">${esc(c.nota)}</div>`:''}</div>`).join('')}<div class="note">Límite de Dropi: ${s.limiteDropi} consultas por minuto; el panel guarda en caché 2 minutos para respetarlo.</div><div class="acs"><button class="btn" data-x type="button">Cerrar</button></div>`)};
 // ---------- carga ----------
 async function loadAll(fresh){try{R=await api('gdresumen',fresh?{fresh:1}:{});rent();await alarm()}catch(e){$('rent').innerHTML=`<div class="card flat err">${esc(e.message)}</div>`}drawTabs();loadTab()}
+(async()=>{try{const r=await fetch('/api/dropi?a=cuentas'),j=await r.json();$('selC').innerHTML=j.cuentas.map(c=>`<option value="${c.n}"${c.n===CTA?' selected':''}>${esc(c.nombre)} ${c.conectada?'●':'○ sin token'}</option>`).join('');$('selC').onchange=e=>{const u=new URL(location.href);u.searchParams.set('c',e.target.value);location.href=u}}catch(e){$('selC').style.display='none'}})();
 perBar();drawTabs();loadAll();
 </script></body></html>
