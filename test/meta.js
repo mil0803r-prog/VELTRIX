@@ -30,19 +30,19 @@ const srv = http.createServer((req, res) => {
     // una sola cuenta (por id): sin conversión
     r = await m.handle({ a: 'metacuenta', cta: '1426099046336722' }); assert.equal(r.nombre, 'ERICK LANZADOR mx'); assert.equal(r.gastoTotal, 842.3); assert.equal(r.activa, true); assert.equal(r.moneda, 'PEN');
     r = await m.handle({ a: 'meta', p: 'last_30d', cta: '1426099046336722' }); assert.equal(r.totales.gasto, 100); assert.equal(r.totales.compras, 2); assert.equal(r.totales.roas, 6); assert.equal(r.totales.cpa, 50); assert.equal(r.totales.conversaciones, 10); assert.equal(r.totales.ctr, 2); assert.equal(r.dias[0].fecha, '2026-12-01', 'días ordenados');
-    // todas las cuentas: suma y pasa todo a MXN (PEN 100 / 0.2 = 500 + MXN 100 = 600)
-    r = await m.handle({ a: 'metacuenta' }); assert.equal(r.id, 'all'); assert.equal(r.moneda, 'MXN'); assert.equal(r.cuentas.length, 2); assert.ok(/Todas/.test(r.nombre));
-    r = await m.handle({ a: 'meta', p: 'last_30d' }); assert.equal(r.totales.gasto, 600); assert.equal(r.totales.compras, 4); assert.equal(r.totales.conversaciones, 20); assert.equal(r.totales.valorCompras, 3600); assert.equal(r.totales.roas, 6); assert.equal(r.dias[0].gasto, 600);
+    // sin elegir cuenta: nunca se mezclan, se usa solo la primera y se lista el resto para elegir
+    r = await m.handle({ a: 'metacuenta' }); assert.equal(r.id, '1426099046336722'); assert.equal(r.moneda, 'PEN'); assert.equal(r.cuentas.length, 2);
+    seen.length = 0; calls2 = 0; r = await m.handle({ a: 'meta', p: 'last_30d' }); assert.equal(r.totales.gasto, 100, 'una sola cuenta, sin sumar'); assert.equal(calls2, 0);
+    r = await m.handle({ a: 'meta', p: 'last_30d', cta: '2002' }); assert.equal(r.totales.gasto, 100); assert.ok(calls2 > 0, 'la otra cuenta se pide aparte');
     r = await m.handle({ a: 'metaniveles', nivel: 'campaign', cta: '1426099046336722' }); assert.equal(r.filas.length, 2, 'incluye campañas sin gasto');
     const c1 = r.filas.find((x) => x.id === '11'), c2 = r.filas.find((x) => x.id === '12');
     assert.equal(c1.resultados, 10); assert.equal(c1.tipoResultado, 'conversaciones'); assert.equal(c1.costoResultado, 10); assert.equal(c1.presupuestoDia, 25);
     assert.equal(c2.gasto, 0); assert.equal(c2.resultados, 0);
-    r = await m.handle({ a: 'metaniveles', nivel: 'campaign' }); assert.equal(r.filas.length, 4, 'todas las cuentas'); assert.ok(r.filas.every((x) => x.cuenta), 'cada fila dice su cuenta');
     r = await m.handle({ a: 'metareg', cta: '1426099046336722' }); assert.equal(r.filas[0].region, 'Jalisco');
     // actualización: recargar no consulta a Meta; Actualizar sí, pero no antes de 2 minutos
     seen.length = 0; r = await m.handle({ a: 'meta', p: 'last_30d' }); assert.equal(seen.length, 0, 'recargar la página no consulta a Meta'); assert.ok(r.actualizado && r.proxima > Date.now());
     seen.length = 0; r = await m.handle({ a: 'meta', p: 'last_30d', fresh: '1' }); assert.equal(seen.length, 0, 'Actualizar antes de 2 min sirve lo guardado'); assert.ok(r.esperar > 0 && r.esperar <= 120);
-    const st = require('../api/_store'); const key = require('crypto').createHash('sha256').update('tok-secreto|').digest('hex').slice(0, 8) + '|meta|' + JSON.stringify({ p: 'last_30d', d: '', h: '', n: '', c: 'all' }); const h = await st.get('metacache', key, null); h.ts -= 130000; await st.set('metacache', key, h);
+    const st = require('../api/_store'); const key = require('crypto').createHash('sha256').update('tok-secreto|').digest('hex').slice(0, 8) + '|meta|' + JSON.stringify({ p: 'last_30d', d: '', h: '', n: '', c: '' }); const h = await st.get('metacache', key, null); h.ts -= 130000; await st.set('metacache', key, h);
     seen.length = 0; r = await m.handle({ a: 'meta', p: 'last_30d', fresh: '1' }); assert.ok(seen.length > 0, 'pasados 2 min, Actualizar vuelve a leer Meta'); assert.equal(r.esperar, 0);
     // elegir una cuenta no consulta la otra
     calls2 = 0; await m.handle({ a: 'metaniveles', nivel: 'ad', cta: '1426099046336722' }); assert.equal(calls2, 0, 'solo la cuenta pedida');

@@ -108,9 +108,9 @@ function sumar(list) {
 // elige las cuentas pedidas (q.cta = id o «all») y corre fn en cada una; devuelve [{cu, r}]
 async function porCuentas(q, fn) {
   await fx(); const todas = await listaCuentas(); if (!todas.length) throw Object.assign(new Error('El token no ve ninguna cuenta publicitaria: asígnalas al usuario del sistema con permiso «Ver rendimiento» (Configuración del negocio → Usuarios del sistema → Asignar activos) o pon su ID en META_AD_ACCOUNT_ID.'), { code: 404 });
-  const id = String(q.cta || 'all').replace(/\D/g, ''), sel = id ? todas.filter((c) => c.id === id) : todas;
-  const use = sel.length ? sel : todas;
-  const multi = use.length > 1, out = [];
+  const id = String(q.cta || '').replace(/\D/g, ''), sel = todas.filter((c) => c.id === id);
+  const use = sel.length ? sel : todas.slice(0, 1); // nunca se mezclan cuentas: una sola a la vez (la primera si no se elige)
+  const multi = false, out = [];
   for (let i = 0; i < use.length; i += 4) out.push(...await Promise.all(use.slice(i, i + 4).map(async (cu) => ({ cu, r: await fn(cu.id) }))));
   return { todas, use, multi, out, k: (cu) => (multi ? factor(cu.moneda) : 1) };
 }
@@ -205,7 +205,7 @@ async function handle(q) {
     const sn = desdeSnap(a, q); if (sn) return sn;
     return { error: 'Meta Ads necesita la variable META_ACCESS_TOKEN en Vercel (token con permiso ads_read) y redesplegar.', code: 503, sinMeta: true };
   }
-  const key = require('crypto').createHash('sha256').update(TOKEN() + '|' + (process.env.META_AD_ACCOUNT_ID || '')).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || 'all') }), col = 'metacache';
+  const key = require('crypto').createHash('sha256').update(TOKEN() + '|' + (process.env.META_AD_ACCOUNT_ID || '')).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || '') }), col = 'metacache';
   let hit = null; try { hit = await store.get(col, key, null); } catch (e) { /* sin caché */ }
   const edad = hit ? Date.now() - hit.ts : Infinity, quiere = String(q.fresh) === '1';
   if (hit && (!quiere || edad < MIN)) return { ...hit.data, actualizado: hit.ts, proxima: hit.ts + MIN, esperar: quiere ? Math.ceil((MIN - edad) / 1000) : 0 };
