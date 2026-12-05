@@ -1,12 +1,13 @@
 // Adaptador de Chatea Pro (WhatsApp). Necesita CHATEA_TOKEN (cuenta 1) o CHATEA_TOKEN_<n> y la dirección de la API
 // en CHATEA_API_BASE. Sin token todo funciona en SIMULACIÓN: nada se envía y la respuesta lo dice.
-// ATENCIÓN: la forma exacta de la API de Chatea (rutas y campos) hay que confirmarla con su documentación; las rutas
-// se pueden ajustar sin tocar código con CHATEA_PATH_TEMPLATES y CHATEA_PATH_SEND.
+// Rutas usadas: POST /whatsapp-template/list, GET /subscriber/get-info-by-user-id, POST /subscriber/send-text y
+// POST /subscriber/send-whatsapp-template-by-user-id (user_id = teléfono de WhatsApp).
 const tokenVar = (n) => (Number(n) === 1 ? 'CHATEA_TOKEN' : 'CHATEA_TOKEN_' + n);
 // Con un solo Chatea basta CHATEA_TOKEN: lo usan todas las cuentas de Dropi (salvo que una tenga el suyo).
 const token = (n) => process.env[tokenVar(n)] || process.env.CHATEA_TOKEN || '';
-const configurado = (n) => !!(token(n) && process.env.CHATEA_API_BASE);
-const base = () => String(process.env.CHATEA_API_BASE || '').replace(/\/+$/, '');
+// API de Chatea Pro: base https://chateapro.app/api, autenticación Bearer (confirmado con su API REST pública).
+const configurado = (n) => !!token(n);
+const base = () => String(process.env.CHATEA_API_BASE || 'https://chateapro.app/api').replace(/\/+$/, '');
 
 const DEMO_PLANTILLAS = [
   { nombre: 'confirmacion_pedido', categoria: 'utility', estado: 'APPROVED', cuerpo: 'Hola {{1}}, recibimos tu pedido de {{2}} por un valor de {{3}}. ¿Nos confirmas que tus datos de envío son correctos para despacharlo?', variables: ['Nombre del cliente (va después de «Hola»)', 'Producto (va después de «recibimos tu pedido de»)', 'Valor (va después de «por un valor de»)'], botones: ['Sí, confirmo', 'Quiero cambiar algo'] },
@@ -30,11 +31,12 @@ async function llamar(n, ruta, opts = {}) {
 
 async function plantillas(n, q) {
   if (!configurado(n)) {
-    return { code: 200, body: { simulado: true, sinChatea: true, aviso: 'Falta el token de Chatea (' + tokenVar(n) + ') y/o CHATEA_API_BASE. Estas plantillas son de ejemplo.', plantillas: DEMO_PLANTILLAS.filter((p) => p.estado === 'APPROVED') } };
+    return { code: 200, body: { simulado: true, sinChatea: true, aviso: 'Falta el token de Chatea (' + tokenVar(n) + '). Estas plantillas son de ejemplo.', plantillas: DEMO_PLANTILLAS.filter((p) => p.estado === 'APPROVED') } };
   }
   try {
-    const j = await llamar(n, process.env.CHATEA_PATH_TEMPLATES || '/templates');
-    const lista = (Array.isArray(j) ? j : j.data || j.templates || j.plantillas || []).map((t) => ({
+    const j = await llamar(n, (process.env.CHATEA_PATH_TEMPLATES || '/whatsapp-template/list') + '?limit=100', { method: 'POST' });
+    const arr = Array.isArray(j) ? j : (j.data && j.data.data) || j.data || j.templates || j.plantillas || [];
+    const lista = (Array.isArray(arr) ? arr : []).map((t) => ({
       nombre: t.name || t.nombre, categoria: String(t.category || t.categoria || 'utility').toLowerCase(), estado: String(t.status || t.estado || '').toUpperCase(),
       cuerpo: t.body || t.cuerpo || t.text || (t.components || []).map((c) => c.text).filter(Boolean).join('\n'), variables: t.variables || [], botones: t.buttons || t.botones || [],
     })).filter((t) => t.estado === 'APPROVED' && t.nombre);
@@ -62,9 +64,17 @@ async function enviar(n, b, H) {
   }
   const nombre = String(b.nombre || '').split(' ')[0];
   const mensajes = piezas.map((p) => (p.tipo === 'archivo' ? { tipo: 'archivo', mime: p.archivo.mime, nombre: String(p.archivo.nombre || '').slice(0, 80), data: p.archivo.data } : { tipo: 'texto', texto: variante(p.texto, nombre).slice(0, 4000) }));
-  if (!configurado(n)) return { code: 200, body: { simulado: true, sinChatea: true, enviados: mensajes.length + (b.plantilla ? 1 : 0), aviso: 'Simulación: no se envió nada porque falta el token de Chatea (' + tokenVar(n) + ') y CHATEA_API_BASE.', vista: mensajes.map((m) => (m.tipo === 'texto' ? m.texto : '[archivo ' + m.nombre + ']')) } };
+  if (!configurado(n)) return { code: 200, body: { simulado: true, sinChatea: true, enviados: mensajes.length + (b.plantilla ? 1 : 0), aviso: 'Simulación: no se envió nada porque falta el token de Chatea (' + tokenVar(n) + ').', vista: mensajes.map((m) => (m.tipo === 'texto' ? m.texto : '[archivo ' + m.nombre + ']')) } };
+  if (mensajes.some((m) => m.tipo === 'archivo')) return { code: 400, body: { error: 'Chatea necesita una dirección pública (URL) para enviar archivos; por ahora envía solo texto y plantillas.' } };
   try {
-    const r = await llamar(n, process.env.CHATEA_PATH_SEND || '/messages/send', { method: 'POST', body: { phone: tel, name: nombre, template: b.plantilla ? { name: b.plantilla.nombre, variables: (b.plantilla.variables || []).map(String) } : undefined, messages: mensajes } });
+    const r = [];
+    if (b.plantilla) r.push(await llamar(n, process.env.CHATEA_PATH_SEND || '/subscriber/send-whatsapp-template-by-user-id', { method: 'POST', body: { user_id: tel, create_if_not_found: 'yes', content: { name: b.plantilla.nombre, language: { code: 'es' }, params: (b.plantilla.variables || []).map(String) }, contact: { first_name: nombre, phone: tel } } }));
+    if (mensajes.length) {
+      const info = await llamar(n, '/subscriber/get-info-by-user-id?user_id=' + encodeURIComponent(tel));
+      const ns = info && ((info.data && (info.data.user_ns || info.data.ns)) || info.user_ns);
+      if (!ns) throw Object.assign(new Error('Ese número no es contacto de Chatea todavía: usa primero una plantilla para abrir la conversación.'), { code: 409 });
+      for (const m of mensajes) r.push(await llamar(n, '/subscriber/send-text', { method: 'POST', body: { user_ns: ns, content: m.texto } }));
+    }
     return { code: 200, body: { simulado: false, enviados: mensajes.length + (b.plantilla ? 1 : 0), respuesta: r } };
   } catch (e) { return { code: e.code || 502, body: { error: e.message } }; }
 }

@@ -101,7 +101,7 @@ Sección «Panel Golden» (menú PEDIDOS, o directo en `/panel-golden?c=N`). Re�
 |---|---|
 | `DROPI_TOKEN`, `DROPI_TOKEN_2…4` | Pedidos y estados de cada cuenta |
 | `META_ACCESS_TOKEN` | Pauta en vivo (sin él, copia guardada de la cuenta mx) |
-| `CHATEA_TOKEN`, `CHATEA_TOKEN_2…4` + `CHATEA_API_BASE` | Plantillas y envíos por WhatsApp. **Sin ellos todo es simulación: no se envía nada.** Rutas ajustables con `CHATEA_PATH_TEMPLATES` y `CHATEA_PATH_SEND`; hay que confirmarlas con la documentación de Chatea |
+| `CHATEA_TOKEN` (un solo Chatea sirve para todas las cuentas; `CHATEA_TOKEN_2…4` si cada una tiene el suyo) | Plantillas y envíos por WhatsApp vía `https://chateapro.app/api` (Bearer). **Sin token todo es simulación: no se envía nada.** `CHATEA_API_BASE` solo si cambia la URL |
 | `GOLDEN_KEY` | Clave que usan los chats de Claude para el registro de la IA (`gdia`) y para crear decisiones (`gddecisiones`, `op: nueva`) con la cabecera `x-golden-key` |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Guarda decisiones, registro de la IA, clientes a mano y huellas |
 

@@ -136,7 +136,7 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
       conexiones: [
         { k: 'dropi', nombre: 'Dropi (llave de integración)', env: s.tokenVar, ok: !!process.env[s.tokenVar] || H.DEMO(), uso: 'Pedidos, estados, guías, productos' },
         { k: 'meta', nombre: 'Meta Ads (ads_read)', env: 'META_ACCESS_TOKEN', ok: !!process.env.META_ACCESS_TOKEN || H.DEMO(), uso: 'Pauta, campañas, conjuntos, anuncios', nota: process.env.META_ACCESS_TOKEN ? '' : 'Sin token: se muestra la copia guardada de la cuenta mx' },
-        { k: 'chatea', nombre: 'Chatea Pro (token de la API)', env: chatea.tokenVar(s.n), ok: chatea.configurado(s.n), uso: 'Plantillas, envío por WhatsApp, quién vendió', nota: chatea.configurado(s.n) ? '' : 'Falta el token de Chatea: sin él los envíos y las plantillas funcionan en modo simulación' },
+        { k: 'chatea', nombre: 'Chatea Pro (token de la API)', env: chatea.tokenVar(s.n), ok: chatea.configurado(s.n), uso: 'Plantillas y envío por WhatsApp (chateapro.app/api)', nota: chatea.configurado(s.n) ? '' : 'Falta el token de Chatea: sin él los envíos y las plantillas funcionan en modo simulación' },
         { k: 'golden', nombre: 'Clave Golden (acciones sensibles)', env: 'GOLDEN_KEY', ok: !!KEY() || H.DEMO(), uso: 'Registro de la IA y decisiones nuevas que crean los chats de Claude' },
         { k: 'redis', nombre: 'Base de datos (Upstash Redis)', env: 'UPSTASH_REDIS_REST_URL / _TOKEN', ok: H.store.persistent || H.DEMO(), uso: 'Guarda decisiones, registro IA, clientes manuales' },
       ],
