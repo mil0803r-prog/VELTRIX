@@ -89,7 +89,7 @@ Sección **Meta Ads** (grupo Marketing): lee las cuentas publicitarias que ve el
 
 Variables en Vercel (y redesplegar):
 - `META_ACCESS_TOKEN` (obligatoria): token con permiso `ads_read` (Business Settings → Usuarios del sistema → generar token). Solo se usa en el servidor.
-- `META_AD_ACCOUNT_ID` (opcional): una o varias cuentas separadas por coma; sin ella se leen todas las del token.
+- `META_AD_ACCOUNT_ID` (opcional): por defecto solo «ERICK LANZADOR mx» (`1426099046336722`). Varias cuentas separadas por coma; vacía = todas las que ve el token (se eligen de una en una).
 - `META_API_VERSION` (opcional): por defecto `v23.0`.
 
 Sin el token, la sección avisa qué falta (en modo demo muestra datos de ejemplo). Prueba: `node test/meta.js` usa una API de Meta falsa.

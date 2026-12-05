@@ -1,6 +1,7 @@
 // Meta Ads: lee TODAS las cuentas publicitarias del token (o las de META_AD_ACCOUNT_ID) con la API Graph de Meta.
 // Variables de Vercel: META_ACCESS_TOKEN (obligatoria, permiso ads_read), META_AD_ACCOUNT_ID (opcional, por defecto la cuenta mx),
 // META_API_VERSION (opcional). El token nunca sale al navegador y la cuenta NO se puede cambiar desde la URL.
+const DEFAULT_ACC = '1426099046336722'; // «ERICK LANZADOR mx»: por ahora la cuenta fija; pon META_AD_ACCOUNT_ID para cambiarla (vacía = todas las del token)
 const ACCOUNT = () => String(process.env.META_AD_ACCOUNT_ID || '1426099046336722').replace(/\D/g, '');
 const TOKEN = () => process.env.META_ACCESS_TOKEN || '';
 const VERSION = () => process.env.META_API_VERSION || 'v23.0';
@@ -85,11 +86,11 @@ const store = require('./_store');
 const MONEY = ['gasto', 'cpc', 'cpm', 'valorCompras', 'cpa', 'costoConversacion', 'costoLead', 'costoResultado', 'presupuestoDia', 'presupuestoTotal'];
 const ADD = ['gasto', 'impresiones', 'alcance', 'clics', 'clicsEnlace', 'vistasPagina', 'contenido', 'carrito', 'checkout', 'compras', 'valorCompras', 'conversaciones', 'leads'];
 async function listaCuentas() {
-  const env = String(process.env.META_AD_ACCOUNT_ID || '').split(',').map((x) => x.replace(/\D/g, '')).filter(Boolean);
+  const env = String(process.env.META_AD_ACCOUNT_ID === undefined ? DEFAULT_ACC : process.env.META_AD_ACCOUNT_ID).split(',').map((x) => x.replace(/\D/g, '')).filter(Boolean);
   const F = 'account_id,name,currency,account_status,timezone_name,amount_spent,balance';
-  const map = (c) => ({ id: String(c.account_id), nombre: c.name, moneda: c.currency, st: c.account_status, zona: c.timezone_name, gastoTotal: num(c.amount_spent) / 100, saldo: num(c.balance) / 100 });
+  const map = (c, id) => ({ id: String(c.account_id || id), nombre: c.name, moneda: c.currency, st: c.account_status, zona: c.timezone_name, gastoTotal: num(c.amount_spent) / 100, saldo: num(c.balance) / 100 });
   // con META_AD_ACCOUNT_ID se pide cada cuenta directo (no depende de la lista del token)
-  if (env.length) return Promise.all(env.map(async (id) => map(await graph('act_' + id, { fields: F }, { ttl: 3600000 }))));
+  if (env.length) return Promise.all(env.map(async (id) => map(await graph('act_' + id, { fields: F }, { ttl: 3600000 }), id)));
   const j = await graph('me/adaccounts', { fields: F, limit: 100 }, { paginas: 3, ttl: 3600000 });
   return (Array.isArray(j) ? j : []).map(map);
 }
@@ -205,7 +206,7 @@ async function handle(q) {
     const sn = desdeSnap(a, q); if (sn) return sn;
     return { error: 'Meta Ads necesita la variable META_ACCESS_TOKEN en Vercel (token con permiso ads_read) y redesplegar.', code: 503, sinMeta: true };
   }
-  const key = require('crypto').createHash('sha256').update(TOKEN() + '|' + (process.env.META_AD_ACCOUNT_ID || '')).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || '') }), col = 'metacache';
+  const key = require('crypto').createHash('sha256').update(TOKEN() + '|' + String(process.env.META_AD_ACCOUNT_ID === undefined ? DEFAULT_ACC : process.env.META_AD_ACCOUNT_ID)).digest('hex').slice(0, 8) + '|' + a + '|' + JSON.stringify({ p: q.p || '', d: q.desde || '', h: q.hasta || '', n: q.nivel || '', c: String(q.cta || '') }), col = 'metacache';
   let hit = null; try { hit = await store.get(col, key, null); } catch (e) { /* sin caché */ }
   const edad = hit ? Date.now() - hit.ts : Infinity, quiere = String(q.fresh) === '1';
   if (hit && (!quiere || edad < MIN)) return { ...hit.data, actualizado: hit.ts, proxima: hit.ts + MIN, esperar: quiere ? Math.ceil((MIN - edad) / 1000) : 0 };

@@ -27,6 +27,9 @@ const srv = http.createServer((req, res) => {
     r = await m.handle({ a: 'metaniveles', nivel: 'ad' }); assert.ok(r.filas.length >= 20 && r.filas.every((x) => x.id)); r = await m.handle({ a: 'metareg' }); assert.equal(r.filas[0].region, 'Guatemala');
     r = await m.handle({ a: 'metacuenta' }); assert.equal(r.nombre, 'ERICK LANZADOR mx');
     process.env.META_ACCESS_TOKEN = 'tok-secreto';
+    // por defecto (sin META_AD_ACCOUNT_ID) solo la cuenta mx, pedida directo
+    seen.length = 0; r = await m.handle({ a: 'metacuenta' }); assert.equal(r.id, '1426099046336722'); assert.ok(!seen.some((u) => u.pathname.includes('me/adaccounts')), 'sin listar las demás'); assert.equal(r.cuentas.length, 1);
+    process.env.META_AD_ACCOUNT_ID = ''; // vacía = todas las del token
     // una sola cuenta (por id): sin conversión
     r = await m.handle({ a: 'metacuenta', cta: '1426099046336722' }); assert.equal(r.nombre, 'ERICK LANZADOR mx'); assert.equal(r.gastoTotal, 842.3); assert.equal(r.activa, true); assert.equal(r.moneda, 'PEN');
     r = await m.handle({ a: 'meta', p: 'last_30d', cta: '1426099046336722' }); assert.equal(r.totales.gasto, 100); assert.equal(r.totales.compras, 2); assert.equal(r.totales.roas, 6); assert.equal(r.totales.cpa, 50); assert.equal(r.totales.conversaciones, 10); assert.equal(r.totales.ctr, 2); assert.equal(r.dias[0].fecha, '2026-12-01', 'días ordenados');
@@ -48,7 +51,7 @@ const srv = http.createServer((req, res) => {
     calls2 = 0; await m.handle({ a: 'metaniveles', nivel: 'ad', cta: '1426099046336722' }); assert.equal(calls2, 0, 'solo la cuenta pedida');
     r = await m.handle({ a: 'meta', p: 'rm -rf', desde: 'x' }); assert.equal(r.rango, 'last_7d', 'periodo inválido -> valor seguro');
     // por ID en la variable: no usa la lista del token
-    process.env.META_AD_ACCOUNT_ID = '2002'; seen.length = 0; r = await m.handle({ a: 'metacuenta', fresh: '1' }); assert.ok(!seen.some((u) => u.pathname.includes('me/adaccounts'))); assert.equal(r.nombre, 'Segunda mx'); delete process.env.META_AD_ACCOUNT_ID;
+    process.env.META_AD_ACCOUNT_ID = '2002'; seen.length = 0; r = await m.handle({ a: 'metacuenta', fresh: '1' }); assert.ok(!seen.some((u) => u.pathname.includes('me/adaccounts'))); assert.equal(r.nombre, 'Segunda mx'); process.env.META_AD_ACCOUNT_ID = '';
     process.env.META_ACCESS_TOKEN = 'malo'; r = await m.handle({ a: 'metacuenta' }); assert.equal(r.code, 401); assert.ok(!/malo/.test(r.error), 'el token no se filtra en el error');
     console.log('OK meta: todas las cuentas, conversión a MXN, actualización cada 2 min y errores');
   } catch (e) { console.error(e); process.exitCode = 1; } finally { srv.close(); }
