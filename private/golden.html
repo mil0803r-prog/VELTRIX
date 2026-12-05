@@ -66,12 +66,18 @@ button.chip{cursor:pointer;font:inherit;font-size:11px;font-weight:650}button.ch
 .cli{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .cl{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--solid);font-size:12px}.cl .nm{font-weight:700;font-size:13px}
 .rk{height:5px;border-radius:9px;background:var(--line);margin-top:4px;overflow:hidden}.rk i{display:block;height:100%}
-@media(max-width:640px){body{padding:10px 10px 60px}.nov,.ped,.cli{grid-template-columns:1fr}}
+html.emb body{padding:6px 8px 10px;background:transparent}html.emb h1,html.emb #sub,html.emb #selC,html.emb .top>.sm.mut{display:none}
+html.emb header{margin:0 0 6px}html.emb .per{margin-bottom:6px}html.emb #upd{margin-bottom:6px!important}
+.top{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.top .per{margin:0}.top .sp{flex:1}
+.card.flat{padding:12px 14px}.tabs{margin:8px 0}
+@media(max-width:640px){body{padding:8px 8px 40px}.nov,.ped,.cli{grid-template-columns:1fr}
+.tabs{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:8px -8px;padding:0 8px}.tab{flex:none;padding:8px 11px;min-width:0}.tab span{display:none}.tab b{white-space:nowrap}
+.card.flat{padding:10px 11px}.big{padding:11px 12px}.paso{grid-template-columns:repeat(2,1fr);gap:6px}.two{gap:8px}.per .btn{padding:6px 9px}.per input[type=date]{flex:1;min-width:110px}
+.tbl th,.tbl td{padding:5px 6px}.alarm{padding:8px 10px}}
 </style></head><body>
-<header><div><h1>Panel <em>Golden</em></h1><small id="sub">Centro de control de tu operación contra entrega</small></div><span class="sp"></span>
+<header class="top"><div><h1>Panel <em>Golden</em></h1><small id="sub">Centro de control de tu operación contra entrega</small></div><div class="per" id="per"></div><span class="sp"></span>
 <span class="sm mut">Dropi:</span><select id="selC" aria-label="Elegir Dropi"></select><button class="btn sm" id="bCon" type="button">Conexiones</button><button class="btn pri sm" id="bAct" type="button">Actualizar</button></header>
 <div id="demo"></div>
-<div class="per" id="per"></div>
 <div class="sm mut" id="upd" style="margin-bottom:8px"></div>
 <div id="rent"></div><div id="alarm"></div>
 <div class="tabs" id="tabs"></div>
@@ -127,7 +133,7 @@ const acc=x=>`<div class="acs"><a class="btn wa sm" target="_blank" rel="noopene
 // ---------- pestañas ----------
 async function loadTab(){const v=$('view');v.innerHTML='<div class="card flat mut">Cargando…</div>';try{await({log:tLog,efe:tEfe,fin:tFin,cli:tCli,pau:tPau})[tab](v)}catch(e){v.innerHTML=`<div class="card flat err">${esc(e.message)}</div>`}}
 // --- Logística y CRM ---
-let SEM=null,semF='',semQ='',semE='';
+let SEM=null,semF='',semQ='',semE='',semN=24;
 async function tLog(v){const [ac,de,se]=await Promise.all([api('gdactores'),api('gddecisiones'),api('gdsemaforo')]);SEM=se;
  const cards=ac.actores.map(a=>{const e=a.entregados,d=a.devueltos,c=a.cancelados,t=Math.max(a.pedidos,1);return `<div class="ac" style="--c:${a.color}"><h4>${esc(a.nombre)}</h4><div class="xs mut">${esc(a.sub)}</div><div class="n">${a.pedidos} <span class="xs mut b">pedidos · ${a.pct}%</span></div><div class="bar"><i style="width:${e/t*100}%;background:#16a34a"></i><i style="width:${d/t*100}%;background:#dc2626"></i><i style="width:${c/t*100}%;background:#94a3a0"></i></div><div class="r"><span>Efectividad</span><b style="color:${a.efectividad>=75?'var(--g)':a.efectividad==null?'':'var(--red)'}">${a.efectividad==null?'—':a.efectividad+'%'}</b></div><div class="r"><span>Ganado de lo entregado</span><b style="color:var(--g)">${money(a.ganado)}</b></div><div class="r"><span>Perdido en devoluciones</span><b style="color:var(--red)">${money(a.perdido)}</b></div><div class="r"><span>Canceladas</span><b>${c}</b></div></div>`}).join('');
  const pr=ac.productos,ks=['web','chatea','claude','humano'];
@@ -147,8 +153,9 @@ function decNueva(){const m=modal(`<h2>Nueva decisión</h2><p class="xs mut">Nor
 function semDraw(){const s=SEM,c=s.contadores,list=s.items.filter(x=>(!semF||(semF==='adel'?/adelantado/.test(x.cobro):x.semaforo===semF))&&(!semE||x.estado===semE)&&(!semQ||[x.cliente,x.tel,x.guia,x.id].join(' ').toLowerCase().includes(semQ)));
  const ests=[...new Set(s.items.map(x=>x.estado))].sort();
  $('semc').innerHTML=`<div class="cn"><span class="chip">Sin guía (${c.sinGuia})</span><button class="chip gn${semF==='verde'?' on':''}" data-sf="verde" type="button">🟢 Se puede enviar · ${c.verde}</button><button class="chip y${semF==='amarillo'?' on':''}" data-sf="amarillo" type="button">🟡 Enviar con un cambio · ${c.amarillo}</button><button class="chip r${semF==='rojo'?' on':''}" data-sf="rojo" type="button">🔴 No enviar · ${c.rojo}</button><span class="xs mut">Cobro:</span><button class="chip bl${semF==='adel'?' on':''}" data-sf="adel" type="button">💳 ${c.adelantado} cobrar por adelantado</button><span class="chip">🟢 ${c.contraEntrega} contra entrega</span></div>
- <div class="acs" style="margin:0 0 10px"><input id="sq" placeholder="Buscar nombre, teléfono, guía o id" value="${esc(semQ)}" style="flex:1;min-width:200px"><select id="se"><option value="">Todos los estados</option>${ests.map(x=>`<option${x===semE?' selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="xs mut" style="margin-bottom:8px">${s.total} pedidos · se muestran ${Math.min(list.length,60)}</div>
- <div class="ped">${list.slice(0,60).map(x=>`<div class="pd ${x.sinGuia&&x.grupo!=='cancelado'?x.semaforo:''}"><div class="top"><div><b>${esc(x.cliente)}</b> · <button class="chip" data-tr="${esc(x.id)}" type="button">📦 ${esc(x.id)}</button><div class="mut">${esc(x.fecha)} · ${esc(x.prod)} · ${esc(x.ciudad)}</div><div class="mut">${esc(x.transp)} · Guía ${x.guia?'<b>'+esc(x.guia)+'</b>':'<b>sin generar</b>'}</div></div><div class="tg"><span class="chip" style="color:${ACT[x.canal][1]}">${ACT[x.canal][0]}</span><span class="chip">${esc(x.estado)}</span>${x.sinGuia&&x.grupo==='proceso'?`<span class="chip ${x.cobro==='contra entrega'?'gn':x.cobro==='ya pagó'?'gn':'r'}">${x.cobro==='contra entrega'?'🟢 Contra entrega':x.cobro==='ya pagó'?'✔ Ya pagó antes':'💳 '+esc(x.cobro)}</span>`:''}<b>${money(x.total)}</b></div></div>${x.sinGuia&&x.motivos.length&&x.semaforo!=='verde'?`<div class="why">${esc(x.motivos.join(' · '))}${x.razon?' — '+esc(x.razon):''}</div>`:''}${x.guia?`<div class="acs"><button class="btn sm pri" data-tr="${esc(x.id)}" type="button">Ver guía</button><button class="btn sm" data-tr="${esc(x.id)}" type="button">Estado real</button></div>`:''}${acc(x)}</div>`).join('')}</div>`;
+ <div class="acs" style="margin:0 0 10px"><input id="sq" placeholder="Buscar nombre, teléfono, guía o id" value="${esc(semQ)}" style="flex:1;min-width:200px"><select id="se"><option value="">Todos los estados</option>${ests.map(x=>`<option${x===semE?' selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="xs mut" style="margin-bottom:8px">${s.total} pedidos · se muestran ${Math.min(list.length,semN)}</div>
+ <div class="ped">${list.slice(0,semN).map(x=>`<div class="pd ${x.sinGuia&&x.grupo!=='cancelado'?x.semaforo:''}"><div class="top"><div><b>${esc(x.cliente)}</b> · <button class="chip" data-tr="${esc(x.id)}" type="button">📦 ${esc(x.id)}</button><div class="mut">${esc(x.fecha)} · ${esc(x.prod)} · ${esc(x.ciudad)}</div><div class="mut">${esc(x.transp)} · Guía ${x.guia?'<b>'+esc(x.guia)+'</b>':'<b>sin generar</b>'}</div></div><div class="tg"><span class="chip" style="color:${ACT[x.canal][1]}">${ACT[x.canal][0]}</span><span class="chip">${esc(x.estado)}</span>${x.sinGuia&&x.grupo==='proceso'?`<span class="chip ${x.cobro==='contra entrega'?'gn':x.cobro==='ya pagó'?'gn':'r'}">${x.cobro==='contra entrega'?'🟢 Contra entrega':x.cobro==='ya pagó'?'✔ Ya pagó antes':'💳 '+esc(x.cobro)}</span>`:''}<b>${money(x.total)}</b></div></div>${x.sinGuia&&x.motivos.length&&x.semaforo!=='verde'?`<div class="why">${esc(x.motivos.join(' · '))}${x.razon?' — '+esc(x.razon):''}</div>`:''}${x.guia?`<div class="acs"><button class="btn sm pri" data-tr="${esc(x.id)}" type="button">Ver guía</button><button class="btn sm" data-tr="${esc(x.id)}" type="button">Estado real</button></div>`:''}${acc(x)}</div>`).join('')}</div>${list.length>semN?`<div class="acs" style="justify-content:center;margin-top:10px"><button class="btn pri" id="smas" type="button">Ver más (${list.length-semN})</button></div>`:''}`;
+ if($('smas'))$('smas').onclick=()=>{semN+=24;semDraw()};
  $('sq').oninput=e=>{semQ=e.target.value.toLowerCase();clearTimeout(window._t);window._t=setTimeout(()=>{semDraw();$('sq').focus()},200)};$('se').onchange=e=>{semE=e.target.value;semDraw()}}
 $('view').addEventListener('click',e=>{const b=e.target.closest('[data-sf]');if(b){semF=semF===b.dataset.sf?'':b.dataset.sf;semDraw()}});
 // --- Efectividad ---
@@ -241,5 +248,6 @@ $('bCon').onclick=async()=>{const s=await api('gdsalud');modal(`<h2>Conexiones y
 // ---------- carga ----------
 async function loadAll(fresh){try{R=await api('gdresumen',fresh?{fresh:1}:{});rent();await alarm()}catch(e){$('rent').innerHTML=`<div class="card flat err">${esc(e.message)}</div>`}drawTabs();loadTab()}
 (async()=>{try{const r=await fetch('/api/dropi?a=cuentas'),j=await r.json();$('selC').innerHTML=j.cuentas.map(c=>`<option value="${c.n}"${c.n===CTA?' selected':''}>${esc(c.nombre)} ${c.conectada?'●':'○ sin token'}</option>`).join('');$('selC').onchange=e=>{const u=new URL(location.href);u.searchParams.set('c',e.target.value);location.href=u}}catch(e){$('selC').style.display='none'}})();
+if(parent!==window){const h=()=>{try{parent.postMessage({vx:'gh',h:Math.ceil(document.body.getBoundingClientRect().height)},location.origin)}catch(e){}};new ResizeObserver(h).observe(document.body);addEventListener('load',h)}
 perBar();drawTabs();loadAll();
 </script></body></html>
