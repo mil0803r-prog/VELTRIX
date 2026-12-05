@@ -3,7 +3,9 @@
 // ATENCIÓN: la forma exacta de la API de Chatea (rutas y campos) hay que confirmarla con su documentación; las rutas
 // se pueden ajustar sin tocar código con CHATEA_PATH_TEMPLATES y CHATEA_PATH_SEND.
 const tokenVar = (n) => (Number(n) === 1 ? 'CHATEA_TOKEN' : 'CHATEA_TOKEN_' + n);
-const configurado = (n) => !!(process.env[tokenVar(n)] && process.env.CHATEA_API_BASE);
+// Con un solo Chatea basta CHATEA_TOKEN: lo usan todas las cuentas de Dropi (salvo que una tenga el suyo).
+const token = (n) => process.env[tokenVar(n)] || process.env.CHATEA_TOKEN || '';
+const configurado = (n) => !!(token(n) && process.env.CHATEA_API_BASE);
 const base = () => String(process.env.CHATEA_API_BASE || '').replace(/\/+$/, '');
 
 const DEMO_PLANTILLAS = [
@@ -18,7 +20,7 @@ const DEMO_PLANTILLAS = [
 async function llamar(n, ruta, opts = {}) {
   const r = await fetch(base() + ruta, {
     method: opts.method || 'GET',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env[tokenVar(n)] },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + token(n) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   let j = null; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
