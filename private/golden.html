@@ -3,6 +3,7 @@
 <script>(function(){if(parent!==window)document.documentElement.classList.add('emb');function a(){try{document.documentElement.dataset.theme=localStorage.getItem('vx_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}}a();addEventListener('storage',a)})()</script>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a47a14"><link rel="stylesheet" href="/theme.css">
 <style>
+.card,.card.flat{animation:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.bar i{animation:none!important}.chart i{animation:none!important}
 :root{--gold:#a47a14;--gold2:#d4a017;--gb:#fbf3d9;--web:#2563eb;--cha:#9333ea;--cla:#d97706;--hum:#059669}
 :root[data-theme=dark]{--gold:#e3b73d;--gb:#2d2610}
 body{padding:14px 16px 60px;height:auto;background-attachment:scroll}
@@ -143,7 +144,8 @@ function nvList(){const n=NV,f=nvF,items=n.items.filter(x=>f==='todas'||x.nivel=
 $('alarm').addEventListener('click',e=>{const f=e.target.closest('[data-nf]');if(f){nvF=f.dataset.nf;nvList()}});
 const acc=x=>`<div class="acs"><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(x.tel,'Hola '+(x.cliente||'').split(' ')[0]+', te escribimos por tu pedido '+x.id))}">WhatsApp</a><a class="btn sm" href="tel:+${esc(String(x.tel).replace(/\D/g,''))}">Llamar</a><button class="btn sm" data-tpl="${esc(x.id)}" data-tel="${esc(x.tel)}" data-nom="${esc(x.cliente)}" data-ped="${esc(JSON.stringify({p:x.prod,t:x.total,tr:x.transp,g:x.guia,c:x.ciudad,id:x.id}))}" type="button">Plantilla de Chatea</button><button class="btn sm" data-env="${esc(x.tel)}" data-nom="${esc(x.cliente)}" data-ped="${esc(x.id)}" type="button">Enviar por WhatsApp</button></div>`;
 // ---------- pestañas ----------
-async function loadTab(){const v=$('view');v.classList.toggle('dos',tab==='log'||tab==='fin');v.innerHTML='<div class="card flat mut">Cargando…</div>';try{await({log:tLog,efe:tEfe,fin:tFin,cli:tCli,pau:tPau})[tab](v)}catch(e){v.innerHTML=`<div class="card flat err">${esc(e.message)}</div>`}}
+async function loadTab(){const v=$('view');v.classList.toggle('dos',tab==='log'||tab==='fin');const same=v.dataset.tab===tab&&v.firstElementChild;if(same)v.style.opacity='.55';else v.innerHTML='<div class="card flat mut">Cargando…</div>'; /* si ya hay contenido de esta pestaña se deja a la vista (atenuado) para que la página no se encoja ni salte */
+  try{await({log:tLog,efe:tEfe,fin:tFin,cli:tCli,pau:tPau})[tab](v);v.dataset.tab=tab}catch(e){v.innerHTML=`<div class="card flat err">${esc(e.message)}</div>`;delete v.dataset.tab}v.style.opacity=''}
 // --- Logística y CRM ---
 let SEM=null,semF='',semQ='',semE='',semN=24;
 async function tLog(v){const [ac,de,se]=await Promise.all([api('gdactores'),api('gddecisiones'),api('gdsemaforo')]);SEM=se;
