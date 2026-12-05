@@ -333,7 +333,7 @@ $('bCon').onclick=async()=>{const s=await api('gdsalud');modal(`<h2>Conexiones y
 // ---------- carga ----------
 async function loadAll(fresh){try{R=await api('gdresumen',fresh?{fresh:1}:{});rent();await alarm()}catch(e){$('rent').innerHTML=`<div class="card flat err">${esc(e.message)}</div>`}drawTabs();loadTab()}
 (async()=>{try{const r=await fetch('/api/dropi?a=cuentas'),j=await r.json();$('selC').innerHTML=j.cuentas.map(c=>`<option value="${c.n}"${c.n===CTA?' selected':''}>${esc(c.nombre)} ${c.conectada?'●':'○ sin token'}</option>`).join('');$('selC').onchange=e=>{const u=new URL(location.href);u.searchParams.set('c',e.target.value);location.href=u}}catch(e){$('selC').style.display='none'}})();
-if(parent!==window){const h=()=>{try{parent.postMessage({vx:'gh',h:Math.ceil(document.body.getBoundingClientRect().height)},location.origin)}catch(e){}};new ResizeObserver(h).observe(document.body);addEventListener('load',h)}
+/* el panel se desplaza dentro de su propio marco: ya no se sincroniza la altura con Veltrix (esa sincronización podía hacer vibrar la página) */
 $('bTra').href='/trazabilidad?c='+CTA+(DEMO?'&demo=1':'');
 perBar();drawTabs();loadAll();
 </script></body></html>
