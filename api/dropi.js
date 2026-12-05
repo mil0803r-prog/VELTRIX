@@ -6,7 +6,11 @@ const meta = require('./_meta');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!auth.valid(req)) return res.status(401).json({ error: 'Sesión requerida' });
+  // Los chats de Claude no tienen sesión: solo para el registro de la IA, las decisiones y los datos que ellos guardan, entran con la clave Golden.
+  const qa = (req.query || {}).a || '';
+  const kk = process.env.GOLDEN_KEY || '', kg = String((req.headers && req.headers['x-golden-key']) || '');
+  const maquina = /^(gdia|gddecisiones|gdpagos|gdhuelladropi|gdtorre|gdclientesmano|gdatrib)$/.test(qa) && kk && kg.length === kk.length && require('crypto').timingSafeEqual(Buffer.from(kg), Buffer.from(kk));
+  if (!maquina && !auth.valid(req)) return res.status(401).json({ error: 'Sesión requerida' });
   if (req.method !== 'GET' && !/application\/json/.test(req.headers['content-type'] || '') && req.method !== 'DELETE')
     return res.status(415).json({ error: 'Se espera JSON' });
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);

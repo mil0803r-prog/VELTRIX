@@ -23,14 +23,21 @@ const call = (q, method = 'GET', body, headers = {}) => new Promise((r) => { con
   r = await call({ a: 'gddecisiones' }, 'POST', { op: 'responder', id, elegidas: ['Z'] }); assert.equal(r.code, 400);
   r = await call({ a: 'gddecisiones' }, 'POST', { op: 'responder', id, elegidas: ['A', 'B'], nota: 'ok' }); assert.equal(r.body.pendientes.length, 0); assert.equal(r.body.respondidas[0].respuesta.elegidas.length, 2);
   // efectividad, finanzas, clientes, pauta
-  r = await call({ a: 'gdefectividad', dim: 'ciudades' }); assert.ok(r.body.items.length && r.body.kpis.efectividad > 0);
-  r = await call({ a: 'gdefectividad', modo: 'todo' }); assert.equal(r.code, 200); assert.ok(r.body.estados.length);
-  r = await call({ a: 'gdfinanzas' }); assert.equal(r.body.cifras.length, 7);
+  r = await call({ a: 'gdefectividad', g1: 'ciudad', g2: 'transportadora', min: 1, orden: 'fpe' }); assert.ok(r.body.items.length && r.body.kpis.efectividad > 0 && r.body.items[0].k2);
+  r = await call({ a: 'gdefectividad', g1: 'producto', fdepto: 'CDMX', min: 1 }); assert.ok(r.body.items.every((x) => x.cerrados >= 1));
+  r = await call({ a: 'gdefectividad', modo: 'todo' }); assert.equal(r.code, 200); assert.ok(r.body.deptos.length && r.body.fuente === 'torre'); const d0 = r.body.deptos[0].nombre; r = await call({ a: 'gdefectividad', modo: 'todo', fdepto: d0, min: 1 }); assert.ok(r.body.lugar && r.body.lugar.transportadoras.length, 'transportadoras del lugar con mi efectividad al lado');
+  r = await call({ a: 'gdfinanzas' }); assert.equal(r.body.cifras.length, 7); assert.ok(r.body.embudo.entraron > 0 && r.body.origen.length >= 3); assert.equal(r.body.origen.reduce((a, x) => a + x.utilidad, 0), r.body.totalFila.utilidad, 'la tabla por origen suma la utilidad estimada'); assert.ok(r.body.anuncios.length, 'Chatea atribuido a anuncios');
   r = await call({ a: 'gdclientesmano' }, 'POST', { nombre: 'Ana', tel: '12' }); assert.equal(r.code, 400);
   r = await call({ a: 'gdclientesmano' }, 'POST', { nombre: 'Ana Test', tel: '525500001111', depto: 'CDMX' }); assert.equal(r.body.clientes.length, 1);
-  r = await call({ a: 'gdclientes', f: 'manual' }); assert.equal(r.body.items.length, 1);
-  r = await call({ a: 'gdpauta' }); assert.equal(r.code, 200); assert.ok(r.body.gastoMx > 0, 'convierte el gasto de Meta a pesos');
-  r = await call({ a: 'gdpedido', id: '10004' }); assert.equal(r.code, 200); assert.ok(r.body.movimientos.length); assert.equal(r.body.ia.accion, 'crear');
+  r = await call({ a: 'gdclientes', f: 'manual', d: 'all' }); assert.equal(r.body.items.length, 1);
+  r = await call({ a: 'gdclientes', d: 'all' }); assert.ok(r.body.contadores.clientes > 5 && r.body.productos.length && r.body.items[0].ult);
+  r = await call({ a: 'gdclientesmano' }, 'POST', { pantallazo: 'data:image/png;base64,AAAA', nota: 'x' }); assert.equal(r.body.porLeer, 1);
+  r = await call({ a: 'gdtraza', d: 'all' }); assert.ok(r.body.items.length && r.body.estados.length);
+  r = await call({ a: 'gdpauta' }); assert.equal(r.code, 200); assert.ok(r.body.cifras.gastoMx > 0 && r.body.cuentas.length, 'convierte el gasto de Meta a pesos');
+  r = await call({ a: 'gdpedido', id: '10004' }); assert.equal(r.code, 200); assert.ok(r.body.movimientos.length && r.body.cliente && r.body.dinero); assert.equal(r.body.ia.accion, 'crear');
+  r = await call({ a: 'gdhuelladropi' }, 'POST', { tel: '5551234567', total: 9, entregados: 5, devueltos: 3 }); assert.equal(r.code, 401);
+  r = await call({ a: 'gdhuelladropi' }, 'POST', { tel: '5551234567', total: 9, entregados: 5, devueltos: 3, key: 'clave-test' }); assert.equal(r.body.total, 1);
+  r = await call({ a: 'gdconsumo' }); assert.equal(r.code, 200);
   // Chatea sin token: simulación, nunca envío real
   r = await call({ a: 'gdplantillas' }); assert.ok(r.body.sinChatea && r.body.plantillas.length);
   r = await call({ a: 'gdenviar' }, 'POST', { tel: '525500001111', nombre: 'Ana', piezas: [{ tipo: 'texto', texto: 'Hola' }] }); assert.equal(r.code, 400, 'exige confirmar nombre y número');

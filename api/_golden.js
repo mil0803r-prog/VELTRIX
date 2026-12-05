@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const meta = require('./_meta');
 const cob = require('./_cobertura');
 const chatea = require('./_chatea');
+const g2 = require('./_golden2');
 
 const day = (d) => String(d || '').slice(0, 10);
 const r0 = (x) => Math.round(x);
@@ -63,15 +64,42 @@ async function ctxActores(H) {
   };
 }
 
+
+// ---- cartera (history_wallet): si el neto es positivo el pedido ya se cobró aunque hoy diga otro estado ----
+const POS = /ENTRADA|INGRESO|ABONO|CREDIT|GANANCIA|PAGO|DEPOSIT|\bIN\b/i, NEG = /SALIDA|EGRESO|DEBIT|DESCUENTO|RETIRO|COBRO|DEVOLUCION|\bOUT\b/i;
+function walletNet(o) {
+  const w = Array.isArray(o.history_wallet) ? o.history_wallet : [];
+  let net = 0;
+  for (const x of w) { const a = Number(x.amount ?? x.monto ?? x.value ?? 0) || 0, t = String(x.type || x.tipo || x.movement_type || x.description || ''); net += a < 0 ? a : NEG.test(t) && !POS.test(t) ? -Math.abs(a) : Math.abs(a); }
+  return net;
+}
+// Un pedido editado en Dropi cambia de id: el viejo queda anulado para no contar la misma venta dos veces.
+const PREV_KEYS = ['previous_order_id', 'order_id_old', 'old_order_id', 'parent_order_id', 'edited_from', 'id_order_origin', 'original_order_id'];
+function anuladosDe(todos, manual) {
+  const s = new Set((manual || []).map(String));
+  for (const o of todos) for (const k of PREV_KEYS) if (o[k] && String(o[k]) !== String(o.id)) s.add(String(o[k]));
+  return s;
+}
+const RET_KEYS = ['return_shipping_amount', 'shipping_return_amount', 'return_amount', 'devolution_amount', 'costo_devolucion'];
+function prep(H, o, anul) {
+  const p = H.slim(o);
+  const w = walletNet(o); p.cobrado = w > 0;
+  if (anul.has(String(o.id))) { p.anulado = true; p.grupo = 'cancelado'; p.utilidad = 0; }
+  else if (p.cobrado && (p.grupo === 'proceso' || p.grupo === 'novedad')) p.grupo = 'entregado'; // la cartera manda sobre el estado
+  const rk = RET_KEYS.find((k) => Number(o[k]) > 0);
+  p.fleteDev = rk ? Number(o[rk]) : p.flete; p.devReal = !!rk;
+  return p;
+}
+
 // ---- cifras de dinero ----
 function cuenta(list, ctx, adsMx) {
-  const c = { pedidos: 0, entregados: 0, enCamino: 0, devueltos: 0, cancelados: 0, ganEntregada: 0, ganCamino: 0, ventas: 0, fleteDev: 0, novedad: 0 };
+  const c = { pedidos: 0, entregados: 0, enCamino: 0, devueltos: 0, cancelados: 0, ganEntregada: 0, ganCamino: 0, ventas: 0, fleteDev: 0, novedad: 0, devEstimadas: 0 };
   for (const o of list) {
     const p = o._p, g = p.grupo; c.pedidos++;
     if (g === 'cancelado') { c.cancelados++; continue; }
     c.ventas += p.total;
     if (g === 'entregado') { c.entregados++; c.ganEntregada += p.utilidad; }
-    else if (g === 'devolucion') { c.devueltos++; c.fleteDev += p.flete; }
+    else if (g === 'devolucion') { c.devueltos++; c.fleteDev += p.fleteDev; if (!p.devReal) c.devEstimadas++; }
     else { c.enCamino++; c.ganCamino += p.utilidad; if (g === 'novedad') c.novedad++; }
   }
   const fin = c.entregados + c.devueltos;
@@ -110,20 +138,30 @@ function horasNovedad(o, H) {
 }
 
 // ---- semáforo de despacho + cómo cobrar ----
+// Cobro: ya pagó antes en mi tienda = enlace de pago; 2+ devoluciones o menos de 70 % de entrega en Dropi = cobrar por riesgo;
+// buen historial = contra entrega; sin huella = falta leerla.
 function semaforo(p, ctx) {
   const ev = ctx.evaluar({ id: p.id, tel: p.tel, dir: p.dir, depto: p.depto, pago: p.pago, ts: Date.parse(p.fecha), sig: p.sig }, ctx.sem);
   const color = ev.estado === 'despacha' ? 'verde' : ev.estado === 'confirmar' ? 'amarillo' : 'rojo';
-  const h = ev.huella;
+  const h = ev.huella, hd = (ctx.huellaD || {})[p.tel.slice(-10)] || null, previo = (ctx.pagoPrevio || new Set()).has(p.tel.slice(-10));
   const prepago = /SIN/i.test(String(p.pago || ''));
   let cobro = 'contra entrega', razon = 'Sin señales de riesgo';
+  const cerr = hd ? hd.entregados + hd.devueltos : 0, pctD = cerr ? (hd.entregados / cerr) * 100 : null;
   if (prepago) { cobro = 'ya pagó'; razon = 'Pago por adelantado confirmado'; }
+  else if (previo) { cobro = 'enlace de pago'; razon = 'Ya pagó antes en tu tienda: mándale el enlace de pago'; }
+  else if (hd && (hd.devueltos >= 2 || (pctD != null && pctD < 70))) { cobro = 'cobrar por adelantado'; razon = 'Riesgo en todo Dropi: ' + hd.devueltos + ' devueltos' + (pctD != null ? ', ' + Math.round(pctD) + ' % de entrega' : ''); }
   else if (color === 'rojo' || (h.devoluciones >= 1 && h.entregados === 0) || h.devoluciones >= 2) { cobro = 'cobrar por adelantado'; razon = 'Riesgo: ' + (ev.motivos[0] || 'historial de devoluciones'); }
   else if (color === 'amarillo' && h.devoluciones >= 1) { cobro = 'cobrar el flete por adelantado'; razon = ev.motivos[0] || ''; }
-  return { color, motivos: ev.motivos, huella: h, cobro, razon };
+  else if (hd) { cobro = 'contra entrega'; razon = 'Buen historial en todo Dropi (' + hd.entregados + ' entregados, ' + hd.devueltos + ' devueltos)'; }
+  else { cobro = 'contra entrega'; razon = 'Sin huella en todo Dropi: falta leerla'; }
+  return { color, motivos: ev.motivos, huella: h, cobro, razon, sinHuella: !hd && !prepago };
 }
 
 // ---- respuesta ----
-module.exports.handle = async function handle(a, q, body, req, res, H) {
+module.exports.handle = async function handle(a, q, body, req, res, H0) {
+  // ?demo=1: datos inventados y separados (nada real, nada guardado junto a lo tuyo, nada sale por WhatsApp)
+  const demoReq = q.demo === '1';
+  const H = demoReq ? { ...H0, key: (n) => H0.key(n) + ':demo', DEMO: () => true, allOrders: async () => require('./_mock').orders(H0.S().n) } : H0;
   const send = (code, o) => H.json(res, code, o);
   const post = req.method === 'POST', del = req.method === 'DELETE';
   const sensible = () => (keyOk(req, body, H) ? null : (send(KEY() ? 401 : 503, { error: KEY() ? 'Clave Golden incorrecta' : 'Falta la variable GOLDEN_KEY en Vercel (clave de las acciones sensibles)', sinClave: !KEY() }), true));
@@ -135,12 +173,13 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
       cuenta: s.n,
       conexiones: [
         { k: 'dropi', nombre: 'Dropi (llave de integración)', env: s.tokenVar, ok: !!process.env[s.tokenVar] || H.DEMO(), uso: 'Pedidos, estados, guías, productos' },
-        { k: 'meta', nombre: 'Meta Ads (ads_read)', env: 'META_ACCESS_TOKEN', ok: !!process.env.META_ACCESS_TOKEN || H.DEMO(), uso: 'Pauta, campañas, conjuntos, anuncios', nota: process.env.META_ACCESS_TOKEN ? '' : 'Sin token: se muestra la copia guardada de la cuenta mx' },
+        { k: 'meta', nombre: 'Meta Ads (ads_read)', env: 'META_ACCESS_TOKEN', ok: !!process.env.META_ACCESS_TOKEN || H.DEMO(), uso: 'Pauta, campañas, conjuntos, anuncios', nota: process.env.META_ACCESS_TOKEN ? 'Genera el token con caducidad «Nunca»: el de 60 días muere y el panel empezaría a mostrar utilidades sin restar la pauta.' : 'Sin token: se muestra la copia guardada de la cuenta mx' },
+        { k: 'archivos', nombre: 'Archivos de los envíos (Supabase, bucket público panel-adjuntos)', env: 'SUPABASE_URL / SUPABASE_SERVICE_KEY', ok: !!(process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY)) || H.DEMO(), uso: 'Imágenes, PDF, audio y video hasta 4 MB', nota: process.env.SUPABASE_URL ? '' : 'Sin Supabase: solo archivos de hasta 700 KB (se guardan en la base y hace falta VELTRIX_PUBLIC_URL)' },
         { k: 'chatea', nombre: 'Chatea Pro (token de la API)', env: chatea.tokenVar(s.n), ok: chatea.configurado(s.n), uso: 'Plantillas y envío por WhatsApp (chateapro.app/api)', nota: chatea.configurado(s.n) ? '' : 'Falta el token de Chatea: sin él los envíos y las plantillas funcionan en modo simulación' },
         { k: 'golden', nombre: 'Clave Golden (acciones sensibles)', env: 'GOLDEN_KEY', ok: !!KEY() || H.DEMO(), uso: 'Registro de la IA y decisiones nuevas que crean los chats de Claude' },
         { k: 'redis', nombre: 'Base de datos (Upstash Redis)', env: 'UPSTASH_REDIS_REST_URL / _TOKEN', ok: H.store.persistent || H.DEMO(), uso: 'Guarda decisiones, registro IA, clientes manuales' },
       ],
-      demo: H.DEMO() && !process.env[s.tokenVar], limiteDropi: 50,
+      demo: H.DEMO() && !process.env[s.tokenVar], limiteDropi: 50, restanteDropi: s.rl && Date.now() - s.rl.ts < 120000 ? s.rl.restante : null,
     });
   }
 
@@ -198,21 +237,7 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
     return send(200, { pendientes: cur.filter((x) => !x.respuesta), respondidas: cur.filter((x) => x.respuesta).slice(0, 30) });
   }
 
-  // --- clientes a mano, huella, pantallazos y plantillas de la tienda de pago ---
-  if (a === 'gdclientesmano') {
-    const lst = await H.store.get('golden', H.key('clientes'), []);
-    if (post) {
-      const tel = String(body.tel || '').replace(/\D/g, '');
-      if (tel.length < 8 || tel.length > 15) return send(400, { error: 'Teléfono inválido (8 a 15 dígitos)' });
-      const nombre = clip(body.nombre, 80); if (!nombre) return send(400, { error: 'Falta el nombre' });
-      const i = lst.findIndex((x) => x.tel === tel); const it = { tel, nombre, depto: clip(body.depto, 60), ciudad: clip(body.ciudad, 60), nota: clip(body.nota, 300), pantallazo: /^data:image\/(png|jpe?g|webp);base64,/.test(body.pantallazo || '') && body.pantallazo.length < 700000 ? body.pantallazo : (i >= 0 ? lst[i].pantallazo : ''), ts: Date.now() };
-      if (i >= 0) lst[i] = { ...lst[i], ...it }; else lst.unshift(it);
-      await H.store.set('golden', H.key('clientes'), lst.slice(0, 1000));
-    } else if (del) {
-      await H.store.set('golden', H.key('clientes'), lst.filter((x) => x.tel !== String(q.tel))); return send(200, { clientes: lst.filter((x) => x.tel !== String(q.tel)) });
-    }
-    return send(200, { clientes: await H.store.get('golden', H.key('clientes'), []) });
-  }
+  // --- marcas de huella (riesgo) puestas a mano ---
   if (a === 'gdhuella') { // marcas de huella (riesgo) puestas a mano por teléfono
     const hs = await H.store.get('golden', H.key('huellas'), {});
     if (post) {
@@ -230,16 +255,39 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
   }
   if (a === 'gdenviar') {
     if (!post) return send(405, { error: 'Usa POST' });
-    const r = await chatea.enviar(H.S().n, body, H);
+    const r = await chatea.enviar(H.S().n, body, H, { demo: demoReq, subir: g2.subir });
+    // registro de lo enviado desde el panel (consumo y «no repetir a quien ya recibió hoy»)
+    if (!(r.body && r.body.simulado)) {
+      try {
+        const log = await H.store.get('golden', H.key('envios'), []);
+        const tel = String(body.tel || '').replace(/\D/g, '').slice(-10), ok = (r.code || 200) < 300, ts = Date.now();
+        if (body.plantilla) log.push({ ts, tel, tipo: 'plantilla', ok });
+        for (const p of (body.piezas || []).slice(0, 5)) log.push({ ts, tel, tipo: p.tipo === 'archivo' ? 'archivo' : 'texto', ok });
+        await H.store.set('golden', H.key('envios'), log.slice(-3000));
+      } catch (e) { /* el registro nunca debe impedir responder */ }
+    }
     return send(r.code || 200, r.body);
   }
+
+  // --- acciones que no necesitan los pedidos (clientes a mano, pagos, huella de Dropi, Torre, consumo, archivos) ---
+  const sx = await g2.simple(a, q, body, req, res, H, { subir: g2.subir });
+  if (sx !== false) return;
 
   // --- resto: necesita los pedidos ---
   const todos = await H.allOrders(q.fresh === '1');
   const per = periodo(q);
-  const crudos = enPeriodo(todos, per);
-  for (const o of crudos) o._p = H.slim(o);
   const ctx = await ctxActores(H);
+  const anul = anuladosDe(todos, await H.store.get('golden', H.key('anulados'), []));
+  const pOf = (o) => (o._p ||= prep(H, o, anul));
+  const crudos = enPeriodo(todos, per);
+  for (const o of crudos) pOf(o);
+  const huellaD = await H.store.get('golden', H.key('huelladropi'), {});
+  const pagosM = await H.store.get('golden', H.key('pagos'), {}), atribM = await H.store.get('golden', H.key('atrib'), {});
+  const pagoPrevio = new Set(todos.filter((o) => /SIN/i.test(String(o.rate_type || '')) && !['cancelado'].includes(pOf(o).grupo)).map((o) => pOf(o).tel.slice(-10)));
+  const pagos = (o) => pagosM[String(o.shop_order_number || '')] || pagosM[String(o.id)] || pagosM[pOf(o).tel.slice(-10)] || null;
+  const AD_RE = /(?:anuncio|ad_name|utm_content|utm_term)\s*[:=]\s*([^|,;\n"]{2,80})/i;
+  const rawTxt = (o) => [o.notes, o.note, o.observation, o.comments, o.source, o.origin, o.channel, o.utm_content, o.utm_term, o.ad_name].filter(Boolean).join(' | ');
+  const atrib = (o) => { if (atribM[String(o.id)]) return atribM[String(o.id)]; const m = AD_RE.exec(rawTxt(o)); return m ? m[1].trim() : ''; };
 
   if (a === 'gdresumen') {
     const ads = await pautaDias(H, per);
@@ -253,7 +301,7 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
   }
 
   if (a === 'gdnovedades') { // las novedades se miran siempre completas (sin filtro de período): lo vencido no debe esconderse
-    const items = todos.filter((o) => H.groupOf(o) === 'novedad').map((o) => {
+    const items = todos.filter((o) => H.groupOf(o) === 'novedad' && !anul.has(String(o.id))).map((o) => {
       const p = H.slim(o), h = horasNovedad(o, H);
       return { id: o.id, cliente: p.cliente, tel: p.tel, ciudad: p.ciudad, depto: p.depto, transp: p.transp, guia: p.guia, total: p.total, prod: p.prod, estado: p.estado, motivo: h.motivo || p.mov || '', horas: h.horas, nivel: h.horas >= 48 ? 'vencida' : h.horas >= 24 ? 'porVencer' : 'nueva' };
     }).sort((x, y) => y.horas - x.horas);
@@ -283,7 +331,7 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
 
   if (a === 'gdsemaforo') { // pedidos sin guía + pedidos con guía
     const sem = H.semCtx(todos), hs = await H.store.get('golden', H.key('huellas'), {});
-    const ev = (o) => { const p = H.slim(o); p.pago = o.rate_type || ''; p.sig = o.orderdetails ? o.orderdetails.map((d) => d.product && d.product.id).filter((x) => x != null).sort().join(',') : ''; return { p, s: semaforo(p, { evaluar: H.evaluar, sem }) }; };
+    const ev = (o) => { const p = { ...pOf(o) }; p.pago = o.rate_type || ''; p.sig = o.orderdetails ? o.orderdetails.map((d) => d.product && d.product.id).filter((x) => x != null).sort().join(',') : ''; return { p, s: semaforo(p, { evaluar: H.evaluar, sem, huellaD, pagoPrevio }) }; };
     const items = crudos.map((o) => {
       const { p, s } = ev(o), man = hs[p.tel.slice(-10)];
       if (man && man.riesgo === 'alto' && s.color !== 'rojo') { s.color = 'rojo'; s.motivos.unshift('Marcado de riesgo alto: ' + (man.nota || 'a mano')); s.cobro = 'cobrar por adelantado'; }
@@ -297,93 +345,8 @@ module.exports.handle = async function handle(a, q, body, req, res, H) {
     });
   }
 
-  if (a === 'gdpedido') { // trazabilidad de un pedido: guía, enlace de rastreo, movimientos
-    const id = String(q.id || '');
-    const o = todos.find((x) => String(x.id) === id); if (!o) return send(404, { error: 'Pedido no encontrado' });
-    const p = H.slim(o), t = String(p.transp || '').toLowerCase();
-    const RASTREO = { coordinadora: 'https://coordinadora.com/rastreo/rastreo-de-guia/?guia=', envia: 'https://www.envia.com/es-MX/tracking?label=', estafeta: 'https://rastreositecnoapps.estafeta.com/Tracking/searchByGet?wayBill=', dhl: 'https://www.dhl.com/mx-es/home/tracking.html?tracking-id=', fedex: 'https://www.fedex.com/fedextrack/?trknbr=', redpack: 'https://www.redpack.com.mx/es/rastreo/?guias=', paquetexpress: 'https://www.paquetexpress.com.mx/rastreo?guia=', '99minutos': 'https://tracking.99minutos.com/search/', tracusa: '', veloces: '', quality: '', tiui: '', afimex: '' };
-    const kk = Object.keys(RASTREO).find((k) => t.includes(k));
-    return send(200, { pedido: p, guia: p.guia, canal: actorDe(o, ctx), rastreo: kk && p.guia && RASTREO[kk] ? RASTREO[kk] + encodeURIComponent(p.guia) : '', pdf: o.guia_urls3 || o.guia_pdf || o.guide_url || '', movimientos: H.movs(o).slice(0, 40), ia: ctx.ia[id] || null });
-  }
-
-  if (a === 'gdefectividad') {
-    const modo = q.modo === 'todo' ? 'todo' : 'mi';
-    if (modo === 'todo') { // Todo Dropi: Torre logística (tiempos por bodega/transportadora/estado)
-      try {
-        const r = cob.handle({ a: 'cobrank', bodega: q.bodega || 'VALLE MÉXICO', ...(q.transportadora ? { transportadora: q.transportadora } : {}) });
-        if (r && r.error) return send(r.code || 400, { error: r.error });
-        return send(200, { modo, fuente: 'Torre logística (Cobertura)', nota: 'Datos de TODAS las tiendas de Dropi (tiempos de entrega por bodega, estado y transportadora). No se suman con tus pedidos.', ...r });
-      } catch (e) { return send(500, { error: 'No se pudo leer la Torre: ' + e.message }); }
-    }
-    const b = H.build(crudos);
-    const dim = (k) => ({ productos: b.productos, ciudades: b.zonas, transportadoras: b.transportadoras }[k] || b.productos);
-    const dimn = ['productos', 'ciudades', 'transportadoras'].includes(q.dim) ? q.dim : 'productos';
-    const items = dim(dimn).map((x) => ({ nombre: x.nombre, total: x.total, entregados: x.entregados, devoluciones: x.devoluciones, efectividad: x.efectividad, dias: x.dias == null ? null : x.dias, utilidad: r0(x.utilidad || 0) })).filter((x) => x.entregados + x.devoluciones > 0 || x.total > 0).sort((x, y) => y.efectividad - x.efectividad || y.total - x.total);
-    // cruce producto x ciudad (efectividad de cada producto por ciudad)
-    const cruce = {};
-    for (const o of crudos) { const p = o._p; if (p.grupo !== 'entregado' && p.grupo !== 'devolucion') continue; const k = p.prod + '|' + (p.ciudad || p.depto || 'Sin dato'); const x = (cruce[k] ||= { prod: p.prod, ciudad: p.ciudad || p.depto || 'Sin dato', e: 0, d: 0 }); if (p.grupo === 'entregado') x.e++; else x.d++; }
-    const mejores = Object.values(cruce).filter((x) => x.e + x.d >= 3).map((x) => ({ ...x, efectividad: r1((x.e / (x.e + x.d)) * 100) })).sort((x, y) => y.efectividad - x.efectividad).slice(0, 40);
-    return send(200, { modo, dim: dimn, periodo: per, kpis: { efectividad: b.kpis.efectividad, entregados: b.kpis.entregados, devueltos: b.kpis.devueltos, enCamino: b.kpis.proceso + b.kpis.novedad, diasPromedio: b.kpis.diasPromedio }, items: items.slice(0, 80), cruce: mejores, nota: 'Mi operación: solo tus pedidos. Efectividad = entregados ÷ (entregados + devueltos); lo que va en camino no cuenta.' });
-  }
-
-  if (a === 'gdfinanzas') {
-    const ads = await pautaDias(H, per);
-    const total = cuenta(crudos, ctx, ads.gastoMx || 0);
-    const porOrigen = Object.fromEntries(Object.keys(ACT).map((k) => [k, crudos.filter((o) => actorDe(o, ctx) === k)]));
-    const origen = Object.entries(porOrigen).map(([k, l]) => { const c = cuenta(l, ctx, 0); return { k, nombre: ACT[k].nombre, color: ACT[k].color, pedidos: c.pedidos, ventas: c.ventas, entregados: c.entregados, efectividad: c.efectividad, recibido: c.recibido, faltaRecibir: c.faltaRecibir }; });
-    const ventas = total.ventas;
-    return send(200, {
-      periodo: per,
-      cifras: [
-        { k: 'ventas', t: 'Ventas del período', v: ventas, n: 'Sin canceladas' },
-        { k: 'recibido', t: 'Ganancia recibida', v: total.recibido, n: total.entregados + ' entregadas' },
-        { k: 'falta', t: 'Falta por recibir', v: total.faltaRecibir, n: total.enCamino + ' en camino' },
-        { k: 'ads', t: 'Ads', v: total.ads, n: ads.ok ? 'Meta' + (ads.instantanea ? ' (copia del ' + ads.instantanea + ')' : '') : 'Meta sin conexión' },
-        { k: 'dev', t: 'Devoluciones', v: total.devoluciones, n: total.devueltos + ' devueltas' },
-        { k: 'est', t: 'Utilidad estimada', v: total.utilEstimada, n: 'Si llega todo lo que va en camino' },
-        { k: 'cons', t: 'Utilidad conservadora', v: total.utilConservadora, n: 'Lo en camino solo cuenta con tu efectividad real' },
-      ],
-      cuenta: total, origen, ads: { ok: ads.ok, error: ads.error || null, moneda: ads.moneda }, gestionUnidad: ctx.gestion,
-    });
-  }
-
-  if (a === 'gdclientes') {
-    const term = norm(q.q), filtro = q.f || '';
-    const mapa = {};
-    for (const o of todos) {
-      const p = H.slim(o); if (!p.tel) continue; const k = p.tel.slice(-10);
-      const x = (mapa[k] ||= { tel: p.tel, cliente: p.cliente, ciudad: p.ciudad, depto: p.depto, pedidos: 0, entregados: 0, devoluciones: 0, cancelados: 0, enCamino: 0, valor: 0, ultimo: '', productos: new Set(), manual: false });
-      x.pedidos++; x.productos.add(p.prod); if (p.fecha > x.ultimo) { x.ultimo = p.fecha; x.ciudad = p.ciudad; }
-      if (p.grupo === 'entregado') { x.entregados++; x.valor += p.total; } else if (p.grupo === 'devolucion') x.devoluciones++; else if (p.grupo === 'cancelado') x.cancelados++; else x.enCamino++;
-    }
-    for (const m of await H.store.get('golden', H.key('clientes'), [])) { const k = m.tel.slice(-10); const x = (mapa[k] ||= { tel: m.tel, cliente: m.nombre, ciudad: m.ciudad, depto: m.depto, pedidos: 0, entregados: 0, devoluciones: 0, cancelados: 0, enCamino: 0, valor: 0, ultimo: '', productos: new Set() }); x.manual = true; x.nota = m.nota; x.pantallazo = m.pantallazo || ''; if (!x.cliente) x.cliente = m.nombre; }
-    const hs = await H.store.get('golden', H.key('huellas'), {});
-    let items = Object.entries(mapa).map(([k, x]) => {
-      const riesgoAuto = x.devoluciones + x.cancelados >= 2 || (x.pedidos >= 2 && x.devoluciones >= x.entregados && x.devoluciones > 0) ? 'alto' : x.devoluciones + x.cancelados === 1 ? 'medio' : 'bajo';
-      const man = hs[k];
-      return { ...x, productos: [...x.productos].slice(0, 6), riesgo: man ? man.riesgo : riesgoAuto, huellaManual: man || null, recompra: x.entregados >= 2 };
-    });
-    if (term) items = items.filter((x) => norm([x.cliente, x.tel, x.ciudad, x.depto].join(' ')).includes(term));
-    const f = { riesgo: (x) => x.riesgo === 'alto', recompra: (x) => x.recompra, nuevos: (x) => x.pedidos === 1, camino: (x) => x.enCamino > 0, devolvio: (x) => x.devoluciones > 0, manual: (x) => x.manual }[filtro];
-    if (f) items = items.filter(f);
-    if (q.depto) items = items.filter((x) => x.depto === q.depto);
-    items.sort((x, y) => y.ultimo.localeCompare(x.ultimo) || y.pedidos - x.pedidos);
-    const deptos = [...new Set(Object.values(mapa).map((x) => x.depto).filter(Boolean))].sort();
-    return send(200, { total: items.length, deptos, items: items.slice(0, 300) });
-  }
-
-  if (a === 'gdpauta') {
-    const ads = await pautaDias(H, per);
-    const lvl = ['campaign', 'adset', 'ad'].includes(q.nivel) ? q.nivel : 'campaign';
-    const niv = await meta.handle({ a: 'metaniveles', nivel: lvl, desde: per.desde, hasta: per.hasta, p: 'last_30d' }).catch(() => null);
-    const cu = await meta.handle({ a: 'metacuenta' }).catch(() => null);
-    const filas = niv && !niv.error ? (niv.filas || []).map((f) => ({ ...f, gastoMx: ads.aMx ? r0(ads.aMx(f.gasto || 0)) : null })) : [];
-    // dónde se cierra la venta: landing (compras en pixel) vs WhatsApp (conversaciones)
-    const t = (ads.dias || []).reduce((s, d) => ({ conv: s.conv + (d.conversaciones || 0), compras: s.compras + (d.compras || 0), gasto: s.gasto + d.gastoMx }), { conv: 0, compras: 0, gasto: 0 });
-    const origen = (await (async () => { const l = crudos.filter((o) => o._p.grupo !== 'cancelado'); return { web: l.filter((o) => actorDe(o, ctx) === 'web').length, chatea: l.filter((o) => actorDe(o, ctx) === 'chatea').length, otros: l.filter((o) => !['web', 'chatea'].includes(actorDe(o, ctx))).length }; })());
-    return send(200, { ok: ads.ok, error: ads.error || (niv && niv.error) || null, periodo: per, cuenta: cu && !cu.error ? { nombre: cu.nombre, moneda: cu.moneda, estado: cu.estado } : null, instantanea: ads.instantanea, rangoFijo: ads.fixed, gastoMx: r0(ads.gastoMx || 0), moneda: ads.moneda, nivel: lvl, filas, dias: (ads.dias || []).map((d) => ({ fecha: d.fecha, gastoMx: r0(d.gastoMx), conversaciones: d.conversaciones || 0, compras: d.compras || 0 })), cierre: { landing: t.compras, whatsapp: t.conv, pedidosWeb: origen.web, pedidosChatea: origen.chatea, otros: origen.otros } });
-  }
-
+  const fx = await g2.full(a, q, body, req, res, H, { todos, crudos, per, ctx, ACT, actorDe, cuenta, pautaDias, pOf, huellaD, pagos, atrib });
+  if (fx !== false) return;
   return send(404, { error: 'Acción Golden desconocida' });
 };
 

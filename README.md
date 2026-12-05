@@ -106,3 +106,25 @@ Sección «Panel Golden» (menú PEDIDOS, o directo en `/panel-golden?c=N`). Re�
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Guarda decisiones, registro de la IA, clientes a mano y huellas |
 
 Cómo se sabe quién vendió: lo anotado en el registro de la IA es Claude; un pedido con rastro de Chatea es el bot; con número de pedido de tienda es formulario web; el resto, equipo humano. Cada envío exige la casilla con nombre y número del destinatario. Prueba: `node test/golden.js`.
+
+### Panel Golden: lo que se completó frente al documento
+
+| Pieza | Dónde |
+|---|---|
+| Clientes: 4 contadores, filtros departamento/ciudad/producto, orden, borde rojo de riesgo, cliente a mano con pantallazos «por leer», huella de todo Dropi | pestaña Clientes (`gdclientes`, `gdclientesmano`, `gdhuelladropi`) |
+| Plantilla masiva con variables automáticas del último pedido (no adivina; sin dato no se envía) y secuencia masiva de hasta 5 piezas | botones de Clientes |
+| Ritmo antibaneo (grupos 1–10, pausa 10 s–1 min, 3–7 s dentro del grupo, 8:00–20:00 hora de México, freno a 5 rechazos, no repetir hoy, tiempo estimado, resultado por cliente, Detener) | `tandaAbrir` en `private/golden.html` |
+| Efectividad: 4 filtros combinables, agrupar por par, mínimo de cerrados, orden por efectividad/volumen/flete/flete por entrega lograda; Torre de todo Dropi con tu efectividad al lado | `gdefectividad`, `gdtorre` |
+| Finanzas: embudo de 7 cifras, pauta repartida por canal, Chatea → anuncio, vista conservadora | `gdfinanzas`, `gdatrib`, `gdpagos` |
+| Pauta: 5 cifras, cuentas, tabla ordenable, landing contra WhatsApp | `gdpauta` |
+| Trazabilidad (página ancha) | `/trazabilidad` (`gdtraza`, `gdpedido`) |
+| Cartera (`history_wallet`), pedidos editados (id que cambia), 429 / `retry-after` de Dropi | `api/_golden.js`, `api/_dropipanel.js` |
+| `?demo=1`, última pestaña recordada, ancho hasta 1640 px | `private/golden.html` |
+| Consumo de WhatsApp y tasa de cambio | `gdconsumo`, `gdtrm` |
+| `scripts/registrar_accion_ia.py` | anota y verifica una acción de la IA |
+
+Variables nuevas (todas opcionales): `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` (bucket público `panel-adjuntos`, archivos de hasta 4 MB), `VELTRIX_PUBLIC_URL` (sin Supabase: archivos de hasta 700 KB servidos por `/api/adj`), `CHATEA_PATH_FILE` (ruta de Chatea para enviar archivos; por defecto `/subscriber/send-content`).
+
+Los chats de Claude (sin sesión) entran **solo** con la cabecera `x-golden-key` y solo a `gdia`, `gddecisiones`, `gdpagos`, `gdhuelladropi`, `gdtorre`, `gdclientesmano` y `gdatrib`.
+
+**Lo que depende de datos que Dropi no entrega por la API** (Claude los lee del panel de Dropi y los guarda): la huella de todo Dropi (`gdhuelladropi`), la Torre con entregados y devueltos (`gdtorre`, formato `[depto, ciudad, transportadora, entregados, devueltos, generados, días, flete]`) y los pagos de Shopify (`gdpagos`). Sin la Torre guardada, «Todo Dropi» muestra solo la cobertura (días de entrega), y lo dice en pantalla.

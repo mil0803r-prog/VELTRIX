@@ -48,7 +48,10 @@ async function plantillas(n, q) {
 const variante = (t, nombre) => String(t || '').replace(/\{nombre\}/gi, nombre || '').replace(/\{([^{}|]+(?:\|[^{}|]+)+)\}/g, (_, g) => { const o = g.split('|'); return o[Math.floor(Math.random() * o.length)]; });
 
 // body: { tel, nombre, confirmacion:{nombre,tel}, piezas:[{tipo:'texto'|'archivo', texto, archivo:{mime,nombre,data}}], plantilla:{nombre, variables:[]}, id }
-async function enviar(n, b, H) {
+// X = { demo, subir }: en demostración nunca se envía; los archivos se suben a un almacén público y Chatea recibe su dirección.
+const MIME_OK = /^(image\/(png|jpe?g|webp)|application\/pdf|audio\/(mpeg|ogg|mp4|aac|amr|x-m4a)|video\/mp4)$/;
+const TIPO = (m) => (/^image/.test(m) ? 'image' : /^audio/.test(m) ? 'audio' : /^video/.test(m) ? 'video' : 'file');
+async function enviar(n, b, H, X = {}) {
   const tel = String(b.tel || '').replace(/\D/g, '');
   if (tel.length < 8 || tel.length > 15) return { code: 400, body: { error: 'Teléfono inválido' } };
   const c = b.confirmacion || {};
@@ -58,24 +61,34 @@ async function enviar(n, b, H) {
   for (const p of piezas) {
     if (p.tipo === 'archivo') {
       const a = p.archivo || {};
-      if (!/^(image\/(png|jpe?g)|application\/pdf|audio\/|video\/mp4)/.test(a.mime || '')) return { code: 400, body: { error: 'Tipo de archivo no permitido (JPG, PNG, PDF, audio o MP4)' } };
+      if (!MIME_OK.test(String(a.mime || '').toLowerCase())) return { code: 400, body: { error: 'Tipo de archivo no permitido (JPG, PNG, WEBP, PDF, MP3, OGG, M4A, AAC, AMR o MP4)' } };
       if (String(a.data || '').length > 4 * 1024 * 1024 * 1.37) return { code: 400, body: { error: 'El archivo pesa más de 4 MB' } };
     } else if (!String(p.texto || '').trim()) return { code: 400, body: { error: 'Hay una pieza de texto vacía' } };
   }
   const nombre = String(b.nombre || '').split(' ')[0];
   const mensajes = piezas.map((p) => (p.tipo === 'archivo' ? { tipo: 'archivo', mime: p.archivo.mime, nombre: String(p.archivo.nombre || '').slice(0, 80), data: p.archivo.data } : { tipo: 'texto', texto: variante(p.texto, nombre).slice(0, 4000) }));
-  if (!configurado(n)) return { code: 200, body: { simulado: true, sinChatea: true, enviados: mensajes.length + (b.plantilla ? 1 : 0), aviso: 'Simulación: no se envió nada porque falta el token de Chatea (' + tokenVar(n) + ').', vista: mensajes.map((m) => (m.tipo === 'texto' ? m.texto : '[archivo ' + m.nombre + ']')) } };
-  if (mensajes.some((m) => m.tipo === 'archivo')) return { code: 400, body: { error: 'Chatea necesita una dirección pública (URL) para enviar archivos; por ahora envía solo texto y plantillas.' } };
+  if (X.demo || !configurado(n)) return { code: 200, body: { simulado: true, sinChatea: !configurado(n), enviados: mensajes.length + (b.plantilla ? 1 : 0), aviso: X.demo ? 'Modo demostración: no se envió nada.' : 'Simulación: no se envió nada porque falta el token de Chatea (' + tokenVar(n) + ').', vista: mensajes.map((m) => (m.tipo === 'texto' ? m.texto : '[archivo ' + m.nombre + ']')) } };
   try {
-    const r = [];
+    const r = [], fallos = [];
     if (b.plantilla) r.push(await llamar(n, process.env.CHATEA_PATH_SEND || '/subscriber/send-whatsapp-template-by-user-id', { method: 'POST', body: { user_id: tel, create_if_not_found: 'yes', content: { name: b.plantilla.nombre, language: { code: 'es' }, params: (b.plantilla.variables || []).map(String) }, contact: { first_name: nombre, phone: tel } } }));
     if (mensajes.length) {
       const info = await llamar(n, '/subscriber/get-info-by-user-id?user_id=' + encodeURIComponent(tel));
       const ns = info && ((info.data && (info.data.user_ns || info.data.ns)) || info.user_ns);
       if (!ns) throw Object.assign(new Error('Ese número no es contacto de Chatea todavía: usa primero una plantilla para abrir la conversación.'), { code: 409 });
-      for (const m of mensajes) r.push(await llamar(n, '/subscriber/send-text', { method: 'POST', body: { user_ns: ns, content: m.texto } }));
+      for (const [i, m] of mensajes.entries()) {
+        try {
+          if (m.tipo === 'texto') r.push(await llamar(n, '/subscriber/send-text', { method: 'POST', body: { user_ns: ns, content: m.texto } }));
+          else {
+            if (!X.subir) throw new Error('No hay almacén de archivos');
+            const up = await X.subir({ mime: m.mime, data: m.data }, H); if (up.code !== 200) throw new Error(up.body.error || 'No se pudo subir el archivo');
+            r.push(await llamar(n, process.env.CHATEA_PATH_FILE || '/subscriber/send-content', { method: 'POST', body: { user_ns: ns, data: { version: 'v1', content: { messages: [{ type: TIPO(m.mime), url: up.body.url }], actions: [], quick_replies: [] } } } }));
+          }
+        } catch (e) { fallos.push({ pieza: i + 1, error: e.message }); }
+      }
     }
-    return { code: 200, body: { simulado: false, enviados: mensajes.length + (b.plantilla ? 1 : 0), respuesta: r } };
+    const total = mensajes.length + (b.plantilla ? 1 : 0);
+    if (fallos.length && fallos.length >= mensajes.length && !b.plantilla) return { code: 502, body: { error: 'No salió ninguna pieza: ' + fallos[0].error + ' (un mensaje suelto solo llega si el cliente escribió en las últimas 24 horas)', fallos } };
+    return { code: 200, body: { simulado: false, enviados: total - fallos.length, fallos, respuesta: r } };
   } catch (e) { return { code: e.code || 502, body: { error: e.message } }; }
 }
 

@@ -5,6 +5,7 @@
     { "source": "/", "destination": "/api/page?p=veltrix" },
     { "source": "/pedidos-dropi", "destination": "/api/page?p=panel" },
     { "source": "/panel-golden", "destination": "/api/page?p=golden" },
+    { "source": "/trazabilidad", "destination": "/api/page?p=trazabilidad" },
     { "source": "/subir-pedido", "destination": "/api/page?p=pedido" },
     { "source": "/theme.css", "destination": "/api/page?p=theme" }
   ],

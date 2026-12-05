@@ -41,6 +41,8 @@ async function dropi(path, opts = {}) {
   });
   let r = await call({ 'dropi-integration-key': token }); // cabecera oficial de la API de integraciones
   if (r.status === 401 || r.status === 403) r = await call({ Authorization: 'Bearer ' + token });
+  s.rl = { restante: Number(r.headers.get('x-ratelimit-remaining')), ts: Date.now() };
+  if (r.status === 429) { const w = Number(r.headers.get('retry-after')) || 60; throw Object.assign(new Error('Dropi pide esperar ' + w + ' s (límite de 50 consultas por minuto por llave)'), { code: 429, status: 429, espera: w }); }
   if (!r.ok) {
     let msg = ''; try { const j = await r.json(); msg = String(j.message || j.error || j.msg || '').slice(0, 300); } catch (e) { /* sin cuerpo */ }
     throw Object.assign(new Error('Dropi respondió ' + r.status + (msg ? ': ' + msg : '')), { code: 502, status: r.status });
@@ -408,7 +410,7 @@ async function route(req, res, q) {
       }
       return json(res, 200, { pen: await store.get('settings', 'fxpen', DEF_PEN()) });
     }
-    if (/^gd/.test(a)) return require('./_golden').handle(a, q, body, req, res, { allOrders, slim, groupOf, movs, semCtx, evaluar, build, store, key, json, num, norm, S, DEMO });
+    if (/^gd/.test(a)) return require('./_golden').handle(a, q, body, req, res, { allOrders, slim, groupOf, movs, semCtx, evaluar, build, store, key, json, num, norm, S, DEMO, detalle: (id) => dropi(ORDER_PATH() + '/' + encodeURIComponent(id)) });
     if (a === 'retiros') {
       const cur = await store.get('settings', key('retiros'), []);
       if (req.method === 'POST') {

@@ -1,0 +1,72 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trazabilidad de pedidos</title><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script>(function(){function a(){try{document.documentElement.dataset.theme=localStorage.getItem('vx_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}}a()})()</script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a47a14"><link rel="stylesheet" href="/theme.css">
+<style>
+:root{--gold:#a47a14}:root[data-theme=dark]{--gold:#e3b73d}
+body{padding:14px 16px 50px;height:auto;max-width:1700px;margin:0 auto;background-attachment:scroll}
+h1{font-size:22px;margin:0}h1 em{color:var(--gold);font-style:normal}h2{font-size:15px;margin:0 0 8px}h3{font-size:13px;margin:12px 0 6px}
+.mut{color:var(--mut)}.sm{font-size:12px}.xs{font-size:11px}.b{font-weight:650}.sp{flex:1}
+header{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.demo{background:#fbf3d9;color:#a47a14;border:1px solid #d4a017;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:600;margin-bottom:10px;text-align:center}
+.lay{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:12px;align-items:start}
+@media(max-width:900px){.lay{grid-template-columns:1fr}}
+.row{display:block;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid var(--c,#94a3a0);background:var(--solid);border-radius:10px;padding:8px 11px;margin-bottom:6px;font:inherit;color:var(--text);cursor:pointer;font-size:12px}
+.row.on{outline:2px solid #2563eb}.row.entregado{--c:#16a34a}.row.devolucion{--c:#dc2626}.row.novedad{--c:#d4a017}.row.proceso{--c:#2563eb}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:650;border:1px solid var(--line);background:var(--card2);white-space:nowrap}
+.chip.r{background:#fde4e9;color:#9f1239;border-color:#f3b4c1}.chip.gn{background:#d6f0e3;color:#065f46;border-color:#9bd6b8}.chip.y{background:#fbefd3;color:#92400e;border-color:#e9c47a}
+button.chip{cursor:pointer;font:inherit;font-size:11px}button.chip.on{outline:2px solid currentColor}
+.acs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}.acs .btn{padding:5px 10px;font-size:12px}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.ev{display:flex;gap:10px;border-bottom:1px solid var(--line);padding:4px 0;font-size:12px}.ev .f{min-width:128px;color:var(--mut)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl td,.tbl th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}.tbl th{font-size:10px;text-transform:uppercase;color:var(--mut)}
+.note{border:1px solid #e9c47a;background:#fbf3d9;color:#a47a14;border-radius:10px;padding:8px 12px;font-size:12px;margin:8px 0}:root[data-theme=dark] .note{background:#2d2610}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--solid);padding:9px 16px;border-radius:10px;font-size:13px;z-index:99}
+.red{border:1.5px solid #dc2626!important}
+</style></head><body>
+<header><div><h1>Trazabilidad de <em>pedidos</em></h1><div class="sm mut">Guía, PDF, rastreo, recorrido, historial, bodega y dinero de cada pedido</div></div><span class="sp"></span><select id="selC" aria-label="Elegir Dropi"></select><a class="btn sm" id="back">← Panel Golden</a></header>
+<div id="demo"></div>
+<div class="lay"><div class="card flat"><div class="acs"><input id="q" placeholder="Nombre, teléfono, guía o número de pedido" style="flex:1;min-width:180px"><select id="est"></select></div><div class="xs mut" id="cnt" style="margin-bottom:6px"></div><div id="lst"></div><div class="acs" style="justify-content:center"><button class="btn" id="mas" type="button" hidden>Ver más</button></div></div>
+<div class="card flat" id="det"><div class="mut sm">Elige un pedido de la lista para ver todo su recorrido.</div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
+const P=new URLSearchParams(location.search),CTA=Number(P.get('c'))||1,DEMO=P.get('demo')==='1';
+const mode=()=>{try{return localStorage.getItem('vx_mode')==='mxn'?'mxn':'pen'}catch(e){return 'pen'}},rate=()=>{try{return Number(localStorage.getItem('vx_pen'))||.2}catch(e){return .2}};
+const money=n=>{const v=Number(n||0)*(mode()==='pen'?rate():1);return (v<0?'-':'')+(mode()==='pen'?'S/ ':'MX$ ')+nf(Math.abs(v))};
+async function api(a,extra={}){const p=new URLSearchParams({a,c:CTA,d:'all',...(DEMO?{demo:1}:{}),...extra});const r=await fetch('/api/dropi?'+p),j=await r.json().catch(()=>({error:'Respuesta inválida'}));if(!r.ok)throw new Error(j.error||r.status);return j}
+const toast=t=>{const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
+const copiar=t=>{navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>toast(t))};
+$('back').href='/panel-golden?c='+CTA+(DEMO?'&demo=1':'');
+if(DEMO)$('demo').innerHTML='<div class="demo">Modo demostración · datos simulados</div>';
+let off=0,Q='',E='',SEL=null;const CACHE=(()=>{try{return JSON.parse(sessionStorage.getItem('tz')||'{}')}catch(e){return {}}})();
+async function lista(mas){const x=await api('gdtraza',{q:Q,estado:E,off:mas?off:0});if(!mas){off=0;$('lst').innerHTML=''}
+ if(!$('est').dataset.ok){$('est').innerHTML='<option value="">Todos los estados</option>'+x.estados.map(e=>`<option value="${esc(e.estado)}">${esc(e.estado)} (${e.n})</option>`).join('');$('est').dataset.ok=1}
+ $('cnt').textContent=x.total+' pedidos · '+x.guardadas+' guías guardadas en tu tabla propia';
+ $('lst').insertAdjacentHTML('beforeend',x.items.map(i=>`<button class="row ${i.grupo}${SEL==i.id?' on':''}" data-id="${esc(i.id)}" type="button"><b>${esc(i.cliente||'Sin nombre')}</b> · ${esc(i.prod)}<br><span class="mut">${esc(i.fecha)} · ${esc(i.tel)} · ${esc(i.transp)} · ${i.guia?'Guía '+esc(i.guia):'sin guía'} · ${money(i.total)}</span><br><span class="chip">${esc(i.estado)}</span> <span class="xs mut">#${esc(i.id)}</span></button>`).join('')||'<div class="mut sm">Sin resultados.</div>');
+ off+=x.items.length;$('mas').hidden=off>=x.total}
+$('mas').onclick=()=>lista(true);
+$('q').oninput=e=>{Q=e.target.value;clearTimeout(window._t);window._t=setTimeout(()=>lista(),300)};$('est').onchange=e=>{E=e.target.value;lista()};
+$('lst').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)abrir(b.dataset.id)});
+async function abrir(id){SEL=id;document.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',r.dataset.id==id));$('det').innerHTML='<div class="mut">Pidiendo el detalle a Dropi…</div>';
+ try{let x=CACHE[id];if(!x){x=await api('gdpedido',{id});CACHE[id]=x;try{sessionStorage.setItem('tz',JSON.stringify(Object.fromEntries(Object.entries(CACHE).slice(-25))))}catch(e){}}pinta(x)}catch(e){$('det').innerHTML='<div style="color:var(--red)">'+esc(e.message)+'</div>'}}
+const ev=(l,f)=>l.length?l.map(f).join(''):'<div class="mut sm">Dropi no trae datos de esto para este pedido.</div>';
+function pinta(x){const p=x.pedido,d=x.dinero,c=x.cliente;
+ $('det').innerHTML=`<h2>Pedido ${esc(p.id)} · ${esc(p.cliente)} ${x.anulado?'<span class="chip r">anulado: lo reemplazó una edición</span>':''}</h2><div class="sm mut">${esc(p.prod)} · ${esc(p.transp)} · ${esc(p.ciudad)}, ${esc(p.depto)} · ${esc(p.tel)}</div>
+ <div class="acs"><span class="chip">${esc(p.estado)}</span>${x.guia?`<span class="chip">Guía <b>${esc(x.guia)}</b></span><button class="btn" data-cp="${esc(x.guia)}" type="button">Copiar guía</button>`:'<span class="chip y">Sin guía generada</span>'}${x.pdf?`<a class="btn pri" target="_blank" rel="noopener" href="${esc(x.pdf)}">PDF de la guía</a>`:''}${x.rastreo&&x.rastreo!=='copiar'?`<a class="btn" target="_blank" rel="noopener" href="${esc(x.rastreo)}">Rastreo oficial</a>`:x.guia?`<button class="btn" data-cp="${esc(x.guia)}" type="button">Copiar guía para el rastreo oficial</button>`:''}${x.detalleDropi?'<span class="chip gn">Detalle leído de Dropi</span>':'<span class="chip">Datos del listado</span>'}</div>
+ <div class="g2"><div><h3>Recorrido de la transportadora</h3>${ev(x.recorrido,r=>`<div class="ev"><span class="f">${esc(r.fecha)}</span><span>${esc(r.concepto)}${r.evidencia?` · <a target="_blank" rel="noopener" href="${esc(r.evidencia)}">evidencia</a>`:''}</span></div>`)}
+ <h3>Historial de estados</h3>${ev(x.historial,h=>`<div class="ev"><span class="f">${esc(h.fecha)}</span><span><b>${esc(h.estado)}</b> ${esc(h.notas)} <span class="mut">${esc(h.usuario)}</span> ${h.chatCenter?'<span class="chip">chat center</span>':''}</span></div>`)}
+ ${!x.recorrido.length&&!x.historial.length?`<h3>Movimientos</h3>${ev(x.movimientos,m=>`<div class="ev"><span class="f">${esc(m.fecha)}</span><span class="chip">${esc(m.origen)}</span><span>${esc(m.texto)}</span></div>`)}`:''}</div>
+ <div><h3>Bodega</h3>${x.bodega?`<div class="sm"><b>${esc(x.bodega.nombre)}</b><br>${esc(x.bodega.ciudad)} · ${esc(x.bodega.direccion)}<br>${esc(x.bodega.telefono)}</div>`:'<div class="mut sm">Dropi no trae la bodega en este pedido.</div>'}
+ <h3>Dinero</h3><table class="tbl"><tbody><tr><td>Total</td><td>${money(d.total)}</td></tr><tr><td>Flete</td><td>${money(d.flete)}</td></tr><tr><td>Costo del proveedor</td><td>${money(d.costo)}</td></tr><tr><td><b>Ganancia</b> <span class="xs mut">${esc(d.gananciaOrigen)}</span></td><td><b>${money(d.ganancia)}</b></td></tr><tr><td>Recaudo</td><td>${esc(d.recaudo)}${d.recaudoMonto?' · '+money(d.recaudoMonto):''}</td></tr><tr><td>Factura</td><td>${esc(d.factura||'—')}</td></tr><tr><td>Cartera (neto)</td><td>${money(d.carteraNeto)} ${d.carteraNeto>0?'<span class="chip gn">ya cobrado</span>':''}</td></tr></tbody></table>
+ ${d.cartera.length?`<div class="xs mut b" style="margin-top:6px">history_wallet</div>${d.cartera.map(w=>`<div class="ev"><span class="f">${esc(w.fecha)}</span><span>${esc(w.tipo)} · ${money(w.monto)}</span></div>`).join('')}`:''}
+ ${x.pago?`<h3>Pago en tu tienda</h3><div class="sm">${esc(x.pago.pasarela)} · pagó ${money(x.pago.recibido)} de ${money(x.pago.total)}${x.pago.porcentaje!=null?' ('+x.pago.porcentaje+' %)':''} · pendiente ${money(x.pago.pendiente)}<br>Dropi descontó ${money(x.pago.descontadoDropi)} (venta menos ganancia)</div>`:''}
+ ${x.ia?`<div class="note">Registro de la IA: ${esc(x.ia.accion)} · ${esc(x.ia.chat)} ${esc(x.ia.nota)}</div>`:''}</div></div>
+ <h3>Historial del cliente · ${esc(c.nombre)} <span class="xs mut">${esc(c.tel)}</span></h3><div class="sm ${c.rojo?'red':''}" style="padding:6px 10px;border-radius:10px;margin-bottom:6px">${c.pedidos} pedidos · <b style="color:var(--g)">${c.entregados} entregados</b> · <b style="color:var(--red)">${c.devueltos} devueltos</b> ${c.rojo?'<span class="chip r">devolvió más de lo que recibió</span>':''}${c.huellaDropi?` · En todo Dropi: ${c.huellaDropi.total} pedidos, ${c.huellaDropi.devueltos} devueltos (leída ${esc(c.huellaDropi.leida)})`:''}</div>
+ <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Pedido</th><th>Fecha</th><th>Producto</th><th>Estado</th><th>Guía</th><th>PDF</th><th>Rastreo</th></tr></thead><tbody>${c.lista.map(l=>`<tr><td><a href="#" data-id="${esc(l.id)}">#${esc(l.id)}</a></td><td>${esc(l.fecha)}</td><td>${esc(l.prod)}</td><td>${esc(l.estado)}</td><td>${l.guia?esc(l.guia)+` <a href="#" data-cp="${esc(l.guia)}">copiar</a>`:'—'}</td><td>${l.pdf?`<a target="_blank" rel="noopener" href="${esc(l.pdf)}">PDF</a>`:'—'}</td><td>${l.rastreo?`<a target="_blank" rel="noopener" href="${esc(l.rastreo)}">Rastreo</a>`:'—'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="xs mut" style="margin-top:8px">${x.noTrae.map(esc).join(' ')} No se muestran saldos de billetera ni correos de la cuenta.</div>`}
+$('det').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){e.preventDefault();copiar(c.dataset.cp)}const a=e.target.closest('a[data-id]');if(a){e.preventDefault();abrir(a.dataset.id)}});
+(async()=>{try{const j=await (await fetch('/api/dropi?a=cuentas')).json();$('selC').innerHTML=j.cuentas.map(c=>`<option value="${c.n}"${c.n===CTA?' selected':''}>${esc(c.nombre)} ${c.conectada?'●':'○ sin token'}</option>`).join('');$('selC').onchange=e=>{const u=new URL(location.href);u.searchParams.set('c',e.target.value);u.searchParams.delete('id');location.href=u}}catch(e){$('selC').style.display='none'}
+ try{await lista();if(P.get('id'))abrir(P.get('id'))}catch(e){$('lst').innerHTML='<div style="color:var(--red)">'+esc(e.message)+'</div>'}})();
+</script></body></html>
