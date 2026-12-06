@@ -177,7 +177,10 @@ async function cityDraw(){
   const dep=NP.depId;w.innerHTML=cityBox('<select id="np-city" disabled><option>Cargando municipios de '+esc(NP.state)+'…</option></select>');
   const list=await geoCities(dep);if(dep!==NP.depId)return; // cambió el estado mientras cargaba
   if(!list.length)return cityFree(w,'No se pudo cargar la lista de municipios de '+esc(NP.state)+(GEO_ERR?' ('+esc(GEO_ERR)+')':'')+'. Escríbalo a mano.');
-  const cur=list.find(c=>nrm(c.name)===nrm(NP.city));
+  let cur=list.find(c=>nrm(c.name)===nrm(NP.city));
+  if(!cur&&NP.city){const q=nrm(NP.city),p=list.filter(c=>{const n=nrm(c.name);return n.includes(q)||q.includes(n)});if(p.length===1)cur=p[0]}
+  if(!cur&&!NP.city&&NP._hint){const h=' '+nrm(NP._hint).replace(/[^A-Z0-9 ]/g,' ').replace(/ +/g,' ')+' ',p=list.filter(c=>nrm(c.name).length>=4&&h.includes(' '+nrm(c.name).replace(/[^A-Z0-9 ]/g,' ').replace(/ +/g,' ')+' ')).sort((a,b)=>b.name.length-a.name.length);if(p.length)cur=p[0]}
+  if(cur)NP.city=cur.name;
   if(NP.city&&!cur){NP.city='';NP.cityObj=null;NP.quote=null;clrCar()} else NP.cityObj=cur||null;
   w.innerHTML=cityBox(`<select id="np-city"><option value="">Municipalidad o delegación</option>${list.map(c=>`<option value="${esc(c.id)}" ${cur&&String(cur.id)===String(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`,list.length+' municipios en '+esc(NP.state));
   $('np-city').onchange=e=>{const c=list.find(x=>String(x.id)===e.target.value)||null;NP.city=c?c.name:'';NP.cityObj=c;clrCar();npSum();qDebounce()};
@@ -346,6 +349,87 @@ async function histRefresh(){
 function histWire(){const b=$('hs-ref');if(!b)return;b.onclick=histRefresh;histRefresh();clearInterval(HSTIMER);HSTIMER=setInterval(()=>{if(!document.hidden&&$('hs-ref'))histRefresh()},15000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)histRefresh()});
 addEventListener('focus',()=>histRefresh());
+
+/* ================= LEER DATOS PEGADOS (mensaje del cliente → campos del pedido) ================= */
+// Todo se lee en el navegador: el texto pegado no se envía a ningún servicio.
+function leerDatos(raw){
+  const t=String(raw||'').replace(/\r/g,''),L0=t.split(/\n+/).map(x=>x.trim()).filter(Boolean),out={},u=x=>nrm(x);
+  const lines=L0.length<=2?L0.flatMap(l=>l.split(/\s*[;,]\s*(?![^()]*\))/)).map(x=>x.trim()).filter(Boolean):L0; // un solo renglón: se parte por comas
+  const lab=(re)=>{for(const l of lines){const m=l.match(re);if(m&&m[1]&&m[1].trim())return m[1].trim()}return ''};
+  const cap=x=>String(x).toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()).trim();
+  // correo
+  const em=t.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);if(em)out.client_email=em[0];
+  // teléfono: con etiqueta primero, si no cualquier número de 10 dígitos (con o sin 52)
+  const norm10=d=>{d=String(d).replace(/\D/g,'');if(d.length===13&&d.startsWith('521'))d=d.slice(3);else if(d.length===12&&d.startsWith('52'))d=d.slice(2);return d.length===10?d:''};
+  let tel=norm10(lab(/(?:tel[eé]fono|tel\.?|cel(?:ular)?\.?|whats?app|wa|m[oó]vil|n[uú]mero)\s*[:\-]?\s*(.+)$/i));
+  if(!tel)for(const m of t.matchAll(/\+?\d[\d\s().-]{8,17}\d/g)){const d=norm10(m[0]);if(d){tel=d;break}}
+  if(tel)out.phone=tel;
+  // sin el teléfono ni el correo, para no confundirlos con el resto
+  let rest=t.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,' ');
+  if(tel)rest=rest.replace(/\+?\d[\d\s().-]{8,17}\d/g,m=>norm10(m)===tel?' ':m);
+  // código postal
+  let cp=(rest.match(/(?:c\.?\s?p\.?|c[oó]digo\s*postal|zip)\s*[:#.\-]?\s*(\d{5})\b/i)||[])[1];
+  if(!cp){const m=rest.match(/(?<![\d$.,])(\d{5})(?![\d])/);if(m)cp=m[1]}
+  if(cp)out.zip_code=cp;
+  // estado
+  const T=' '+u(rest).replace(/[^A-Z0-9 ]/g,' ').replace(/ +/g,' ')+' ';
+  let est='',best=0;
+  const alias=[[/ CDMX | D F | DISTRITO FEDERAL | CIUDAD DE MEXICO /,d=>/CIUDAD DE MEXICO|DISTRITO FEDERAL|CDMX/.test(u(d.name))],[/ EDO MEX | EDOMEX | ESTADO DE MEXICO | EDO DE MEXICO /,d=>/^(ESTADO DE )?MEXICO$/.test(u(d.name))&&!/CIUDAD/.test(u(d.name))]];
+  for(const [re,f] of alias)if(re.test(T)){const d=DEPS.find(f);if(d){est=d.name;best=99}}
+  if(!est){const T2=T.replace(/ CIUDAD DE MEXICO | ESTADO DE MEXICO | NUEVO MEXICO /g,' ');
+    for(const d of DEPS){const n=' '+u(d.name).replace(/[^A-Z0-9 ]/g,' ').replace(/ +/g,' ')+' ';if(n.length>best&&T2.includes(n)){est=d.name;best=n.length}}}
+  const el=lab(/^(?:estado|edo\.?)\s*[:\-]\s*(.+)$/i);if(el){const d=DEPS.find(x=>u(x.name)===u(el))||DEPS.find(x=>u(x.name).includes(u(el))||u(el).includes(u(x.name)));if(d)est=d.name}
+  if(est)out.state=est;
+  // municipio / ciudad (el selector lo afina con la lista de Dropi)
+  const ci=lab(/^(?:municipio|ciudad|alcald[ií]a|delegaci[oó]n|localidad)\s*[:\-]\s*(.+)$/i);if(ci)out.city=ci.replace(/[.,;]+$/,'');
+  // colonia
+  const co=lab(/^(?:colonia|col\.?|fracc(?:ionamiento)?\.?|barrio)\s*[:\-]?\s*(.+)$/i);if(co)out.colonia=co.replace(/[.,;]+$/,'').slice(0,80);
+  // notas / referencias
+  const no=lab(/^(?:notas?|referencias?|observaci[oó]nes?|indicaciones|comentarios?)\s*[:\-]\s*(.+)$/i);if(no)out.notes=no.slice(0,300);
+  // producto y monto (solo se muestran como pista)
+  const pr=lab(/^(?:producto|art[ií]culo|pedido|compra|modelo)\s*[:\-]\s*(.+)$/i);if(pr)out.producto=pr;
+  const mo=(rest.match(/(?:precio|total|monto|a cobrar|cobrar|valor)\s*[:\-]?\s*\$?\s*(\d{2,6}(?:[.,]\d{1,2})?)/i)||[])[1];if(mo)out.precio=mo.replace(',','.');
+  // nombre y apellidos
+  let nom=lab(/^(?:nombres?|nombre\s+completo|cliente|destinatario|recibe|name)\s*[:\-]\s*(.+)$/i),ape=lab(/^apellidos?\s*[:\-]\s*(.+)$/i);
+  if(!nom){const m=t.match(/(?:pedido\s+de|cliente|me\s+llamo|soy|a\s+nombre\s+de|para)\s+([\p{L}][\p{L}'. -]{2,50}?)(?=\s*(?:[,.;\n]|\d|tel|cel|vive|direcci|$))/iu);if(m&&m[1].trim().split(/\s+/).length>=2)nom=m[1].trim()}
+  if(!nom){const l=lines.find(x=>!/\d|@|:/.test(x)&&/^\p{L}[\p{L}'. -]{2,60}$/u.test(x)&&x.split(/\s+/).length>=2&&x.split(/\s+/).length<=5&&!DEPS.some(d=>u(d.name)===u(x)));if(l)nom=l}
+  if(nom){const w=cap(nom).split(/\s+/).filter(Boolean);
+    if(ape){out.name=w.join(' ');out.surname=cap(ape)}
+    else if(w.length===1){out.name=w[0]}
+    else if(w.length===2){out.name=w[0];out.surname=w[1]}
+    else if(w.length===3){if(/^(maria|jose|juan|ana|luis|carlos|miguel|jesus|francisco|pedro|luz|rosa|guadalupe|marco|jorge)$/.test(u(w[0]).toLowerCase())){out.name=w[0]+' '+w[1];out.surname=w[2]}else{out.name=w[0];out.surname=w.slice(1).join(' ')}}
+    else{out.name=w.slice(0,2).join(' ');out.surname=w.slice(2).join(' ')}}
+  // dirección
+  let di=lab(/^(?:direcci[oó]n|domicilio|calle|dir\.?|env[ií]o a)\s*[:\-]\s*(.+)$/i);
+  if(!di){const cand=lines.filter(x=>/\d/.test(x)&&!/@/.test(x)&&u(x)!==u(nom||'')&&!/^(?:tel|cel|whats|cp|c\.p|codigo|total|precio|monto)/i.test(u(x).toLowerCase())).filter(x=>/(calle|cll|av\.?|avenida|blvd|boulevard|calzada|calz|andador|privada|priv|cerrada|cda|camino|carretera|prol|#|n[uú]m|no\.|mz|manzana|lote|lt|int|ext)/i.test(x)||/\b\d{1,5}\b/.test(x));
+    di=(cand.sort((a,b)=>b.length-a.length)[0])||''}
+  if(di){di=di.replace(/^(?:vive\s+en|viven?\s+en|enviar\s+a|env[ií]o\s+a|direcci[oó]n\s+es|est[aá]\s+en)\s+/i,'');
+    if(!out.colonia){const mc=di.match(/\b(?:col(?:onia)?\.?|fracc\.?)\s+([^,.;]+)/i);if(mc)out.colonia=mc[1].trim().slice(0,80)}
+    di=di.replace(/(?:c\.?\s?p\.?|c[oó]digo\s*postal)\s*[:#.\-]?\s*\d{5}/ig,'').replace(/\s{2,}/g,' ').replace(/^[,;\s]+|[,;\s]+$/g,'');
+    if(out.colonia&&!new RegExp(out.colonia.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(di))di+=', Col. '+out.colonia;
+    if(di)out.dir=di.slice(0,200)}
+  return out}
+const LEER_ET={name:'Nombres',surname:'Apellidos',phone:'Teléfono',state:'Estado',city:'Municipio',dir:'Dirección',zip_code:'Código postal',colonia:'Colonia',client_email:'Correo',notes:'Notas'};
+function leerAplicar(r){
+  const set=(k,v)=>{if(v===undefined||v==='')return;NP[k]=v;const i=view.querySelector('[data-k="'+k+'"]');if(i)i.value=v};
+  ['name','surname','phone','client_email','zip_code','colonia','dir'].forEach(k=>set(k,r[k]));
+  if(r.notes){set('notes',r.notes);NP.notasOn=true;const c=$('np-notes');if(c)c.checked=true;const b=$('np-notes-box');if(b)b.style.display=''}
+  NP._hint=r.city?'':(NP._paste||[r.dir,r.colonia].filter(Boolean).join(' '));
+  if(r.state){const d=DEPS.find(x=>x.name===r.state);if(d){NP.state=d.name;NP.depId=d.id;const sel=$('np-state');if(sel)sel.value=d.name}}
+  if(r.state||r.city){NP.city=r.city||'';NP.cityObj=null;clrCar();cityDraw()}
+  if(r.precio&&NP.items.length===1&&NP.items[0].price===''){NP.items[0].price=r.precio;npCart()}
+  npSum();qDebounce()}
+function leerWire(){
+  const ta=$('np-paste');if(!ta)return;
+  ta.oninput=()=>{NP._paste=ta.value};
+  const show=(r)=>{const ok=Object.keys(LEER_ET).filter(k=>r[k]||(k==='city'&&NP.cityObj)),falta=['name','surname','phone','state','city','dir','zip_code'].filter(k=>!r[k]&&!(k==='city'&&NP.cityObj));
+    $('np-read-out').innerHTML=`<div class="leer-ok">${ok.length?'<b>Rellené:</b> '+ok.map(k=>`<span class="chip g">${LEER_ET[k]}</span>`).join(' '):'<b>No encontré datos.</b> Prueba con líneas como «Nombre: …», «Cel: …», «Dirección: …», «CP: …»'}</div>`
+     +(r.producto||r.precio?`<div class="mut" style="font-size:12px;margin-top:6px">Pista: ${r.producto?'producto «'+esc(r.producto)+'»':''}${r.producto&&r.precio?' · ':''}${r.precio?'monto '+esc(r.precio):''} (el producto lo eliges abajo en «Seleccionar Productos»).</div>`:'')
+     +(falta.length&&ok.length?`<div class="warn" style="font-size:12px;margin-top:6px"><b>Falta revisar:</b> ${falta.map(k=>LEER_ET[k]).join(', ')}.</div>`:'')};
+  $('np-read').onclick=()=>{const r=leerDatos(ta.value);NP._paste=ta.value;leerAplicar(r);show(r);setTimeout(()=>show(r),900)};
+  $('np-clear').onclick=()=>{ta.value='';NP._paste='';$('np-read-out').innerHTML=''};
+  const pb=$('np-pastebtn');if(pb)pb.onclick=async()=>{try{const x=await navigator.clipboard.readText();if(!x)return;ta.value=x;ta.oninput();$('np-read').click()}catch(e){modal('<p class="mut">El navegador no dejó leer el portapapeles. Pega el texto en el cuadro con mantener presionado → Pegar.</p>')}};
+}
 async function nuevo(){
   await loadFav();await geoDeps();try{CAR=(await api('transportadoras')).transportadoras}catch(e){CAR=[]}let hist=[],demo=false;try{const h=await api('crear');hist=h.ordenes;demo=h.demo}catch(e){}
   const histHTML=`<div class="card flat sec"><div class="hd"><h3>${I('clock')} Pedidos subidos desde VELTRIX</h3><span class="sp"></span><small>${hist.length} registros · sin datos del cliente · <span id="hs-live" class="mut">estado real de Dropi</span></small><button type="button" class="btn sm" id="hs-ref" style="margin-left:8px">Actualizar</button></div>
@@ -362,7 +446,10 @@ async function nuevo(){
   view.innerHTML=`${demo?'<div class="err" style="background:var(--p-nov);color:var(--p-novt)">Modo demostración: esta cuenta no tiene token, los pedidos se <b>simulan</b> y no se envían a Dropi.</div>':''}
   <div class="co-h"><h2>Crear Orden</h2><small class="mut">Mismo esquema que Dropi: cliente · transportadora · resumen</small></div>
   <div class="co">
-   <div><div class="card flat"><h3 class="co-t">Información del cliente:</h3>
+   <div><div class="card flat leer" id="np-leer"><h3 class="co-t">Pegar datos del cliente</h3><p class="mut" style="font-size:12px;margin:0 0 8px">Pega el mensaje completo del cliente (WhatsApp, formulario, hoja) y se lee y se coloca en cada campo. Se procesa aquí mismo, no se envía a ningún lado. Revisa antes de enviar.</p>
+     <textarea id="np-paste" rows="5" placeholder="Ej.&#10;Nombre: Juan Pérez López&#10;Cel: 55 1234 5678&#10;Dirección: Av. Reforma 123, Col. Centro&#10;Guadalajara, Jalisco&#10;CP 44100&#10;Producto: Reloj inteligente" style="width:100%">${esc(NP._paste||'')}</textarea>
+     <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="np-read">Leer y rellenar</button><button type="button" class="btn" id="np-pastebtn">Pegar del portapapeles</button><button type="button" class="btn" id="np-clear">Limpiar</button></div><div id="np-read-out" style="margin-top:8px"></div></div>
+    <div class="card flat" style="margin-top:12px"><h3 class="co-t">Información del cliente:</h3>
      <div class="fg2">${T('name','Nombres',{req:1,max:60})}${T('surname','Apellidos',{req:1,max:60})}</div>
      <div class="fl" style="margin-top:12px"><span class="req">Número de teléfono</span><div class="phone" style="margin-top:0"><span class="flag">🇲🇽 <b>${esc(M.wa||'52')}</b></span><input data-k="phone" value="${esc(NP.phone)}" placeholder="55 1234 5678" maxlength="20" inputmode="tel" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="ic t-b" id="np-fp" title="Huella del cliente: ver su historial por teléfono">${I('finger')}</button></div></div><div id="np-hs"></div>
      <div class="fg2"><div><label class="fl"><span class="req">Estado</span><select id="np-state"><option value="">Estado</option>${DEPS.map(d=>`<option value="${esc(d.name)}" ${NP.state===d.name?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>${DEPS_ERR?`<div class="warn" style="font-size:11.5px;margin-top:4px">No se pudieron cargar los estados de Dropi (${esc(DEPS_ERR)}). Se usa una lista local.</div>`:''}</div>
@@ -378,6 +465,7 @@ async function nuevo(){
   </div>${histHTML}`;
   // 'input' y 'change' llegan los dos al escribir: solo se reacciona (y se re-cotiza) si el valor realmente cambió; si no, el re-dibujado se comía el clic en la transportadora
   view.querySelectorAll('[data-k]').forEach(i=>{const h=()=>{const ch=NP[i.dataset.k]!==i.value;NP[i.dataset.k]=i.value;if(ch){npSum();if(i.dataset.k==='zip_code')qDebounce();else if(['phone','dir'].includes(i.dataset.k))huellaAuto()}};i.oninput=h;i.onchange=h});
+  leerWire();
   $('np-state').onchange=e=>{const d=DEPS.find(x=>x.name===e.target.value);NP.state=d?d.name:'';NP.depId=d?d.id:null;NP.city='';NP.cityObj=null;clrCar();cityDraw();qDebounce()};
   $('np-notes').onchange=e=>{NP.notasOn=e.target.checked;$('np-notes-box').style.display=e.target.checked?'':'none'};
   $('np-fp').onclick=async()=>{let t=String(NP.phone).replace(/\D/g,'');if(t.length<8)return modal('<p class="mut">Escriba primero el teléfono del cliente.</p>');
