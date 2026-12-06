@@ -82,6 +82,8 @@ Sección **Cobertura** (Pedidos): busca por código postal, colonia o municipio 
 
 En **Buscar** hay una tarjeta **Validar el mensaje de un cliente**: pega el mensaje (con emojis o sin ellos: Estado, Municipio, Colonia, Código postal) y comprueba que el estado, el municipio, la colonia y el CP existan, que coincidan entre sí y qué transportadoras llegan; si algo no cuadra, sugiere la opción más parecida (acción `cobvalidar`).
 
+En **Subir pedido**, debajo de cada transportadora aparecen los **días de entrega** según esta misma base (estado, municipio, colonia y CP del formulario; acción `cobdias`). Si la zona no la cubre, lo dice en rojo; si hay pausa temporal, en ámbar.
+
 Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» y viven en `data/cobertura.json.gz`. Para actualizarlos: `python3 scripts/extraer-cobertura.py archivo.xlsx` (requiere `openpyxl`) y volver a desplegar. Las pruebas comprueban que los totales coincidan con el Excel.
 
 

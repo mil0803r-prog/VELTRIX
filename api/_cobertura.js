@@ -242,6 +242,7 @@ function validar(q) {
   const mm = mejor(munNames, q.municipio);
   out.municipio = mm.ok ? { ok: true, valor: mm.valor, coincide: mm.coincide } : { ok: false, valor: '', sugerencias: mm.sugerencias };
   let munSel = mm.ok ? munIdx.filter((k) => db.mun[k][1] === mm.valor) : [];
+  if (q.soloCp && !munSel.length && cpInfo.size) { const ks = new Set([...cpInfo.values()].map((x) => x.e + '|' + x.m)); munSel = db.mun.map((m, k) => k).filter((k) => ks.has(db.mun[k][0] + '|' + db.mun[k][1])); } // para días de entrega: si el municipio no vino, el CP lo dice
   // colonias de ese municipio en cualquier transportadora
   const cols = new Map(); // ncol -> {c, cp:Set}
   if (munSel.length) { const ms = new Set(munSel); db.cars.forEach((c) => { for (let i = 0; i < c.n; i++) if (ms.has(c.mu[i])) { let r = cols.get(c.ncol[i]); if (!r) cols.set(c.ncol[i], (r = { c: c.co[i], cps: new Set() })); r.cps.add(c.cp[i]); } }); }
@@ -284,6 +285,19 @@ function validar(q) {
   return out;
 }
 
+const BOD_CORTO = { 'VALLE MÉXICO': 'Valle', MTY: 'MTY', GDL: 'GDL', CDMX: 'CDMX' };
+// días de entrega por transportadora para un destino (estado, municipio, colonia, cp), para mostrarlos en Subir pedido
+function dias(q) {
+  const v = validar({ ...q, soloCp: true }), db = load(), res = resumen(), out = { veredicto: v.veredicto, colonia: v.colonia.ok ? v.colonia.valor : '', carriers: {} };
+  const meta = Object.fromEntries(res.carriers.map((c) => [c.k, c]));
+  v.grupos.forEach((g) => g.cov.forEach((x) => {
+    const m = meta[x.k] || { nombre: x.k, tiempos: [] }; let r = out.carriers[x.k]; if (!r) r = out.carriers[x.k] = { nombre: m.nombre, dias: [], w: 1, ruta: '' };
+    x.t.forEach((d, j) => { if (typeof d !== 'number') return; const b = BOD_CORTO[(m.tiempos[j] || {}).bodega] || (m.tiempos[j] || {}).bodega || ''; const f = r.dias.find((z) => z.b === b); if (f) f.d = Math.min(f.d, d); else r.dias.push({ b, d }); });
+    if (!x.w) r.w = 0; if (x.r && !r.ruta) r.ruta = x.r;
+  }));
+  return out;
+}
+
 function handle(q) {
   const a = q.a;
   if (a === 'cob') return resumen();
@@ -292,7 +306,8 @@ function handle(q) {
   if (a === 'cobrank') return ranking(q);
   if (a === 'cobtorre') return torre(q);
   if (a === 'cobvalidar') return validar(q);
+  if (a === 'cobdias') return dias(q);
   return null;
 }
 
-module.exports = { validar, torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };
+module.exports = { dias, validar, torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };

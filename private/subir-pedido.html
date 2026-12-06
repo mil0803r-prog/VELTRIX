@@ -99,6 +99,7 @@ html.emb header{display:none}
 
 .seg{position:relative;display:inline-flex;gap:2px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow);max-width:100%;overflow-x:auto}
 .seg button{border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:7px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:.25s}.seg button.on{background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;box-shadow:0 8px 18px -8px rgba(4,120,87,.8)}
+.cdias{display:block;font-size:11.5px;color:#0b7a4b;margin-top:2px}.cdias.wr{color:#a15c00}.cdias.no{color:#b3261e}
 </style></head><body>
 <header><h1>Subir pedido <span id="pais" class="pill"></span></h1><small>Independiente de Admin Dropi · crea pedidos reales en Dropi</small><span class="sp"></span><div class="seg" id="acc"></div></header>
 <div id="view"><div class="empty">Cargando…</div></div>
@@ -248,8 +249,16 @@ function carrDraw(){
   else if(Q&&Q.err)msg='No se pudo cotizar: '+Q.err+(Q.needsSender?'. Dropi pide la ciudad de origen del producto: indíquela abajo.':'. Dropi calculará el flete al crear la orden.');
   const est=NP.items.filter(i=>i.variations.length&&!i.variation_id),estNote=!msg&&Q&&Q.carriers&&est.length?`<div class="cmsg ok" style="margin-top:6px">Cotización estimada: aún no elige la variación de «${esc(est[0].name)}»${est.length>1?' y otros':''}; se usó la primera con stock. Elíjala para confirmar el pedido.</div>`:'';
   const list=(Q&&Q.carriers&&Q.carriers.length)?Q.carriers:CAR.map(c=>({id:c.id,name:c.name,cost:null,error:null}));
+  /* días de entrega según la base de cobertura (estado + municipio + colonia + CP) */
+  const cobKey=[NP.state,(NP.cityObj&&NP.cityObj.name)||NP.city,NP.colonia,NP.zip_code].map(x=>String(x||'').trim()).join('|');
+  if(zipOk()&&NP.state&&cobKey!==NP._cobKey){NP._cobKey=cobKey;clearTimeout(NP._cobT);NP._cobT=setTimeout(async()=>{try{const d=await api('cobdias',{estado:NP.state,municipio:(NP.cityObj&&NP.cityObj.name)||NP.city||'',colonia:NP.colonia||'',cp:NP.zip_code});if(NP._cobKey===cobKey){NP.cob=d;carrDraw()}}catch(e){NP.cob=null}},500)}
+  if(!zipOk()||!NP.state){NP.cob=null;NP._cobKey=''}
+  const cobK=n=>{const x=nrm(n);return x.includes('COORDI')?'coordi':x.includes('TIUI')?'tiui':x.includes('VELOCES')||x.includes('GOFAST')?'veloces':x.includes('QUALITY')?'quality':x.includes('AMPM')?'ampm':x.includes('AFIMEX')?'afimex':''};
+  const cobTxt=name=>{const C=NP.cob;if(!C||C.error)return '';const k=cobK(name);if(!k)return '';const r=C.carriers&&C.carriers[k];
+    if(!r||!r.dias.length)return `<small class="cdias no">Sin cobertura en esta zona (según la base)</small>`;
+    return `<small class="cdias ${r.w?'wr':''}" title="Según la base de cobertura">📦 Entrega ${r.dias.map(z=>r.dias.length>1?z.b+' '+z.d+'d':z.d+(z.d===1?' día':' días')).join(' · ')}${r.w?' · ⚠ '+esc(r.ruta||'en pausa'):''}</small>`};
   const row=(id,name,cost,err,auto,tray)=>{const sel=!!(NP.distribution_company_id||NP.carrierName),on=auto?!sel:((id&&String(NP.distribution_company_id||'')===String(id))||(NP.carrierName&&nrm(NP.carrierName)===nrm(name))),dis=!!err,why=err||'';
-    return `<button type="button" class="crow ${on?'on':''} ${dis?'dis':''}" data-car="${esc(id||'')}" data-cname="${esc(auto?'':name)}" ${dis?'disabled':''} title="${esc(why)}"><i class="rd"></i>${auto?`<i class="av" style="background:var(--gsoft);color:var(--g)">${I('truck')}</i>`:`<i class="av" style="background:hsl(${hue(name)} 60% 90%);color:hsl(${hue(name)} 55% 28%)">${esc(initials(pretty(name)))}</i>`}<span class="cn">${esc(auto?name:pretty(name))}${tray?`<small style="color:var(--mut)">${esc(tray)}</small>`:''}${err?`<small>${esc(err)}</small>`:''}</span><span class="cp">${auto?'':cost!=null?`${mx(cost)}<small>≈ ${penTxt(cost)}</small>`:'MX$ - -'}</span></button>`};
+    return `<button type="button" class="crow ${on?'on':''} ${dis?'dis':''}" data-car="${esc(id||'')}" data-cname="${esc(auto?'':name)}" ${dis?'disabled':''} title="${esc(why)}"><i class="rd"></i>${auto?`<i class="av" style="background:var(--gsoft);color:var(--g)">${I('truck')}</i>`:`<i class="av" style="background:hsl(${hue(name)} 60% 90%);color:hsl(${hue(name)} 55% 28%)">${esc(initials(pretty(name)))}</i>`}<span class="cn">${esc(auto?name:pretty(name))}${tray?`<small style="color:var(--mut)">${esc(tray)}</small>`:''}${auto?'':cobTxt(name)}${err?`<small>${esc(err)}</small>`:''}</span><span class="cp">${auto?'':cost!=null?`${mx(cost)}<small>≈ ${penTxt(cost)}</small>`:'MX$ - -'}</span></button>`};
   el.innerHTML=`${msg?`<div class="cmsg ${kind}">${kind?'':I('x')+' '}${esc(msg)}</div>`:''}
    ${estNote}<div class="pays"><button type="button" class="pay ${pay==='CON RECAUDO'?'on':''}" data-pay="CON RECAUDO"><i class="rd"></i>Contra Entrega</button><button type="button" class="pay ${pay==='SIN RECAUDO'?'on':''}" data-pay="SIN RECAUDO"><i class="rd"></i>Pago Anticipado</button></div>
    <div class="clist">${row('','Automática (Dropi elige)',null,null,true)}${list.map(c=>row(c.id,c.name,c.cost,c.error,false,c.trayecto)).join('')}</div>
