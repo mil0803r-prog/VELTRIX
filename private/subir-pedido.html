@@ -353,7 +353,7 @@ addEventListener('focus',()=>histRefresh());
 /* ================= LEER DATOS PEGADOS (mensaje del cliente → campos del pedido) ================= */
 // Todo se lee en el navegador: el texto pegado no se envía a ningún servicio.
 function leerDatos(raw){
-  const t=String(raw||'').replace(/\r/g,''),L0=t.split(/\n+/).map(x=>x.trim()).filter(Boolean),out={},u=x=>nrm(x);
+  const t=String(raw||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/^[^\p{L}\p{N}]+/u,'')).join('\n'),L0=t.split(/\n+/).map(x=>x.trim()).filter(Boolean),out={},u=x=>nrm(x);
   const lines=L0.length<=2?L0.flatMap(l=>l.split(/\s*[;,]\s*(?![^()]*\))/)).map(x=>x.trim()).filter(Boolean):L0; // un solo renglón: se parte por comas
   const lab=(re)=>{for(const l of lines){const m=l.match(re);if(m&&m[1]&&m[1].trim())return m[1].trim()}return ''};
   const cap=x=>String(x).toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()).trim();
@@ -466,6 +466,12 @@ async function nuevo(){
   // 'input' y 'change' llegan los dos al escribir: solo se reacciona (y se re-cotiza) si el valor realmente cambió; si no, el re-dibujado se comía el clic en la transportadora
   view.querySelectorAll('[data-k]').forEach(i=>{const h=()=>{const ch=NP[i.dataset.k]!==i.value;NP[i.dataset.k]=i.value;if(ch){npSum();if(i.dataset.k==='zip_code')qDebounce();else if(['phone','dir'].includes(i.dataset.k))huellaAuto()}};i.oninput=h;i.onchange=h});
   leerWire();
+  try{const im=new URLSearchParams(location.search).get('imp')?sessionStorage.getItem('np_import'):null;if(im&&!NP._imp){sessionStorage.removeItem('np_import');NP._imp=1;const x=JSON.parse(im),ta=$('np-paste');
+    if(ta){ta.value=x.raw||'';NP._paste=ta.value}
+    const r=leerDatos(x.raw||'');if(x.municipio)r.city=x.municipio;if(x.colonia)r.colonia=x.colonia;if(x.cp)r.zip_code=x.cp;
+    if(x.estado&&!r.state){const n=nrm(x.estado),d=DEPS.find(z=>nrm(z.name)===n)||DEPS.find(z=>nrm(z.name).includes(n)||n.includes(nrm(z.name)));if(d)r.state=d.name}
+    if((!r.dir||/^referencia/i.test(r.dir))&&r.notes)r.dir=r.notes;
+    leerAplicar(r);const o=$('np-read-out');if(o)o.innerHTML='<div class="leer-ok"><b>Enviado desde Cobertura:</b> estado, municipio, colonia y CP ya validados. Revisa el resto antes de subir.</div>'}}catch(e){}
   $('np-state').onchange=e=>{const d=DEPS.find(x=>x.name===e.target.value);NP.state=d?d.name:'';NP.depId=d?d.id:null;NP.city='';NP.cityObj=null;clrCar();cityDraw();qDebounce()};
   $('np-notes').onchange=e=>{NP.notasOn=e.target.checked;$('np-notes-box').style.display=e.target.checked?'':'none'};
   $('np-fp').onclick=async()=>{let t=String(NP.phone).replace(/\D/g,'');if(t.length<8)return modal('<p class="mut">Escriba primero el teléfono del cliente.</p>');

@@ -515,6 +515,10 @@ async function cobValidar(){const r=cobLeerMsg($('cob-vt').value),out=$('cob-vre
     ${fila('Código postal',r.cp,{ok:d.cp.ok&&(d.cp.coincideColonia||!d.colonia.ok),valor:r.cp},d.cp.ok?(d.cp.coincideColonia?'<span class="mut">coincide con la colonia</span>':`<span class="mut">existe, pero no es de esa colonia${d.cp.cpsDeColonia?' (CP de la colonia: '+d.cp.cpsDeColonia.join(', ')+')':''}</span>`):'<span class="mut">no aparece en la cobertura</span>')}
     ${d.mensajes.filter(m=>!/^Estado: /.test(m)).map(m=>`<p class="cob-leg" style="margin:6px 0 0">${esc(m)}</p>`).join('')}
     ${d.grupos.length?`<div class="cob-res" style="margin-top:10px">${d.grupos.map(cobCard).join('')}</div>`:''}`;
+   out.insertAdjacentHTML('beforeend',`<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn pri" id="cob-vsend">Enviar a Subir pedido →</button>${d.veredicto==='cubierta'?'':'<span class="mut" style="font-size:12px">Algo no coincidió: se enviará con los datos corregidos que se pudieron validar; revísalo allá.</span>'}</div>`);
+   $('cob-vsend').onclick=()=>{const val=(x,f)=>x&&x.ok&&x.valor?f(x.valor):'';
+    try{sessionStorage.setItem('np_import',JSON.stringify({raw:$('cob-vt').value,estado:val(d.estado,v=>v),municipio:val(d.municipio,tc)||r.municipio,colonia:val(d.colonia,tc)||r.colonia,cp:(d.cp&&d.cp.ok?r.cp:r.cp)}))}catch(e){}
+    go('ped');setTimeout(()=>{const f=$('ped-if');if(f)f.src='/subir-pedido?c='+ACT+'&imp=1&t='+Date.now()},60)};
    out.querySelectorAll('[data-cs]').forEach(a=>a.onclick=e=>{e.preventDefault();$('cob-q').value=a.dataset.cs;cobBuscar();$('cob-q').scrollIntoView({behavior:'smooth',block:'center'})})}
   catch(er){out.innerHTML=`<div class="err">${esc(er.message)}</div>`}}
 $('cob-vgo').onclick=cobValidar;$('cob-vclr').onclick=()=>{$('cob-vt').value='';$('cob-vres').innerHTML=''};
