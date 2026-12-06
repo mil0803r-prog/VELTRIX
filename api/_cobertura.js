@@ -206,6 +206,72 @@ function transportadoras() {
   return r.carriers.map((c) => ({ transportadora: c.nombre, asentamientos: c.asentamientos, estados: c.estados.length, estadosPrincipales: c.estados.slice(0, 5).map(([e, n]) => r.estados[e] + ' (' + n + ')'), tiempos: c.tiempos.map((t) => ({ bodega: t.bodega, promedioDias: t.prom === null ? null : Math.round(t.prom * 10) / 10, min: t.min, max: t.max })), rutas: c.rutas, pausaTemporal: c.pausa || undefined, enlaces: c.links }));
 }
 
+// ---------- Validar un pedido: estado, municipio, colonia y CP contra la cobertura ----------
+const STOP = new Set(['COL', 'COLONIA', 'FRACC', 'FRACCIONAMIENTO', 'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'U', 'BARRIO', 'UNIDAD', 'U.', 'HAB', 'HABITACIONAL']);
+const toks = (s) => norm(s).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter((t) => t && !STOP.has(t));
+const clean = (s) => toks(s).join(' ');
+// busca `txt` en `list` (nombres): exacto, contenido (único) o parecido; devuelve también sugerencias
+function mejor(list, txt) {
+  const t = clean(txt); if (!t) return { ok: false, valor: '', coincide: '', sugerencias: [] };
+  const items = [...new Set(list)].map((n) => ({ n, c: clean(n) }));
+  const ex = items.find((x) => x.c === t); if (ex) return { ok: true, valor: ex.n, coincide: 'exacto', sugerencias: [] };
+  const tt = new Set(t.split(' '));
+  const sc = items.map((x) => { const a = new Set(x.c.split(' ')); let i = 0; for (const w of a) if (tt.has(w)) i++; const u = a.size + tt.size - i; return { n: x.n, c: x.c, s: u ? i / u : 0, inc: x.c.includes(t) || t.includes(x.c) }; });
+  const inc = sc.filter((x) => x.inc && x.c.length >= 3);
+  if (inc.length === 1) return { ok: true, valor: inc[0].n, coincide: 'parecido', sugerencias: [] };
+  const sug = sc.filter((x) => x.s > 0.2 || x.inc).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n)).slice(0, 6).map((x) => x.n);
+  return { ok: false, valor: '', coincide: '', sugerencias: sug };
+}
+const ESTADO_ALIAS = [[/\b(CDMX|D F|DF|DISTRITO FEDERAL|CIUDAD DE MEXICO)\b/, 'CIUDAD DE MEXICO'], [/\b(ESTADO DE MEXICO|EDO MEX|EDOMEX|EDO DE MEXICO)\b/, 'MEXICO'], [/\bVERACRUZ\b/, 'VERACRUZ DE IGNACIO DE LA LLAVE'], [/\bCOAHUILA\b/, 'COAHUILA DE ZARAGOZA']];
+function estadoIdx(db, txt) {
+  const t = ' ' + norm(txt).replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' '; if (t.trim() === '') return -1;
+  for (const [re, nom] of ESTADO_ALIAS) if (re.test(t.trim())) { const i = db.normEst.indexOf(nom); if (i >= 0) return i; }
+  let i = db.normEst.indexOf(t.trim()); if (i >= 0) return i;
+  let best = -1, bl = 0; db.normEst.forEach((n, k) => { if ((t.includes(' ' + n + ' ') || n.includes(t.trim())) && n.length > bl) { best = k; bl = n.length; } }); return best;
+}
+function validar(q) {
+  const db = load(), cp = String(q.cp || '').replace(/\D/g, '').padStart(String(q.cp || '').replace(/\D/g, '') ? 5 : 0, '0').slice(0, 5);
+  const e = estadoIdx(db, q.estado), out = { entrada: { estado: q.estado || '', municipio: q.municipio || '', colonia: q.colonia || '', cp }, mensajes: [] };
+  out.estado = e >= 0 ? { ok: true, valor: db.estados[e] } : { ok: false, valor: '', sugerencias: q.estado ? db.estados.filter((n) => mejor([n], q.estado).ok).slice(0, 5) : [] };
+  // CP primero: aunque el estado o municipio vengan mal, el CP dice dónde está
+  const cpRows = cp ? (db.byCp.get(Number(cp)) || []) : [];
+  const cpInfo = new Map(); for (let j = 0; j < cpRows.length; j += 2) { const c = db.cars[cpRows[j]], i = cpRows[j + 1], m = db.mun[c.mu[i]]; cpInfo.set(m[0] + '|' + m[1] + '|' + c.ncol[i], { e: m[0], m: m[1], c: c.co[i] }); }
+  // municipio dentro del estado (o en todo el país si el estado no se reconoció)
+  const munIdx = []; db.mun.forEach((m, k) => { if (e < 0 || m[0] === e) munIdx.push(k); });
+  const munNames = munIdx.map((k) => db.mun[k][1]);
+  const mm = mejor(munNames, q.municipio);
+  out.municipio = mm.ok ? { ok: true, valor: mm.valor, coincide: mm.coincide } : { ok: false, valor: '', sugerencias: mm.sugerencias };
+  const munSel = mm.ok ? munIdx.filter((k) => db.mun[k][1] === mm.valor) : [];
+  // colonias de ese municipio en cualquier transportadora
+  const cols = new Map(); // ncol -> {c, cp:Set}
+  if (munSel.length) { const ms = new Set(munSel); db.cars.forEach((c) => { for (let i = 0; i < c.n; i++) if (ms.has(c.mu[i])) { let r = cols.get(c.ncol[i]); if (!r) cols.set(c.ncol[i], (r = { c: c.co[i], cps: new Set() })); r.cps.add(c.cp[i]); } }); }
+  const cm = mejor([...cols.values()].map((x) => x.c), q.colonia);
+  out.colonia = cm.ok ? { ok: true, valor: cm.valor, coincide: cm.coincide } : { ok: false, valor: '', sugerencias: cm.sugerencias };
+  // CP
+  if (cp) {
+    const enCp = [...cpInfo.values()], colN = cm.ok ? norm(cm.valor) : '';
+    out.cp = { ok: enCp.length > 0, valor: cp, enMunicipio: enCp.some((x) => munSel.includes(db.mun.findIndex((m, k) => m[0] === x.e && m[1] === x.m && munSel.includes(k)))), coincideColonia: !!colN && enCp.some((x) => norm(x.c) === colN), ubicacion: enCp.slice(0, 6).map((x) => ({ estado: db.estados[x.e], municipio: x.m, colonia: x.c })) };
+    if (cm.ok && cols.get(colN)) out.cp.cpsDeColonia = [...cols.get(colN).cps].sort((a, b) => a - b).map((n) => String(n).padStart(5, '0'));
+  } else out.cp = { ok: false, valor: '', falta: true };
+  // cobertura de la colonia validada (si hay CP que coincide, solo ese CP)
+  const grupos = new Map();
+  if (cm.ok) { const colN = norm(cm.valor), ms = new Set(munSel);
+    db.cars.forEach((c, ci) => { for (let i = 0; i < c.n; i++) if (ms.has(c.mu[i]) && c.ncol[i] === colN && (!cp || !out.cp.coincideColonia || String(c.cp[i]).padStart(5, '0') === cp)) { const key = c.cp[i] + '|' + c.ncol[i]; let g = grupos.get(key); if (!g) grupos.set(key, (g = { ...row(db, c, i), cov: [] })); g.cov.push(cell(db, c, i)); } }); }
+  out.grupos = [...grupos.values()].map((g) => ({ ...g, e: db.estados[g.e] }));
+  // veredicto
+  const hayLibre = out.grupos.some((g) => g.cov.some((v) => !v.w)), hayCob = out.grupos.length > 0;
+  const M = out.mensajes;
+  if (!out.estado.ok) M.push('No reconozco el estado «' + (q.estado || '') + '».'); else M.push('Estado: ' + out.estado.valor + '.');
+  if (!out.municipio.ok) M.push('El municipio «' + (q.municipio || '') + '» no aparece en la cobertura' + (e >= 0 ? ' de ' + out.estado.valor : '') + '.'); else if (mm.coincide === 'parecido') M.push('Municipio parecido: «' + mm.valor + '» (tú escribiste «' + q.municipio + '»).');
+  if (munSel.length && !cm.ok) M.push('La colonia «' + (q.colonia || '') + '» no está en la cobertura de ' + out.municipio.valor + '.'); else if (cm.ok && cm.coincide === 'parecido') M.push('Colonia parecida: «' + cm.valor + '» (tú escribiste «' + q.colonia + '»).');
+  if (cp && !out.cp.ok) M.push('El código postal ' + cp + ' no aparece en la cobertura.');
+  else if (cp && cm.ok && !out.cp.coincideColonia) M.push('El CP ' + cp + ' no corresponde a esa colonia' + (out.cp.cpsDeColonia ? ' (sus CP son ' + out.cp.cpsDeColonia.join(', ') + ')' : '') + '.');
+  if (cp && out.cp.ok && (!out.estado.ok || !out.municipio.ok) && out.cp.ubicacion[0]) { const u = out.cp.ubicacion[0]; M.push('El CP ' + cp + ' corresponde a ' + u.colonia + ', ' + u.municipio + ', ' + u.estado + '. Revisa el estado y el municipio.'); }
+  out.veredicto = !hayCob ? (out.cp.ok || out.municipio.ok ? 'revisar' : 'sin') : (hayLibre ? 'cubierta' : 'pausa');
+  if (out.veredicto === 'cubierta' && cp && out.cp.ok && !out.cp.coincideColonia) out.veredicto = 'revisar';
+  return out;
+}
+
 function handle(q) {
   const a = q.a;
   if (a === 'cob') return resumen();
@@ -213,7 +279,8 @@ function handle(q) {
   if (a === 'cobestado') return estado(q);
   if (a === 'cobrank') return ranking(q);
   if (a === 'cobtorre') return torre(q);
+  if (a === 'cobvalidar') return validar(q);
   return null;
 }
 
-module.exports = { torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };
+module.exports = { validar, torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };

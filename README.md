@@ -80,6 +80,8 @@ Sección **Calculadora**: costos del producto (proveedor, flete con devoluciones
 
 Sección **Cobertura** (Pedidos): busca por código postal, colonia o municipio qué transportadoras con recaudo llegan y en cuántos días (Valle de México, Monterrey, Guadalajara), con ruta y avisos de pausa temporal. Pestañas: **Buscar**, **Estado** (municipios × transportadora), **Empresas** (Afimex, AMPM, Coordi, Tiui, GoFast/Veloces, Quality Post: totales, tiempos, rutas, estados y enlaces de rastreo/PUDOS/cobertura) **General** (estado × transportadora, 126,890 asentamientos), **Torre** (semáforo de días de entrega por estado y transportadora: verde ≤3, amarillo 4–5, rojo 6+, con gráfica de barras; baja de **estado → municipio → colonia** (con CP y pausas temporales) y filtra por bodega, transportadora, color, máximo de días, colonias y búsqueda) y **Ranking**.
 
+En **Buscar** hay una tarjeta **Validar el mensaje de un cliente**: pega el mensaje (con emojis o sin ellos: Estado, Municipio, Colonia, Código postal) y comprueba que el estado, el municipio, la colonia y el CP existan, que coincidan entre sí y qué transportadoras llegan; si algo no cuadra, sugiere la opción más parecida (acción `cobvalidar`).
+
 Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» y viven en `data/cobertura.json.gz`. Para actualizarlos: `python3 scripts/extraer-cobertura.py archivo.xlsx` (requiere `openpyxl`) y volver a desplegar. Las pruebas comprueban que los totales coincidan con el Excel.
 
 
