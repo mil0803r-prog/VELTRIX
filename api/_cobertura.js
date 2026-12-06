@@ -241,12 +241,22 @@ function validar(q) {
   const munNames = munIdx.map((k) => db.mun[k][1]);
   const mm = mejor(munNames, q.municipio);
   out.municipio = mm.ok ? { ok: true, valor: mm.valor, coincide: mm.coincide } : { ok: false, valor: '', sugerencias: mm.sugerencias };
-  const munSel = mm.ok ? munIdx.filter((k) => db.mun[k][1] === mm.valor) : [];
+  let munSel = mm.ok ? munIdx.filter((k) => db.mun[k][1] === mm.valor) : [];
   // colonias de ese municipio en cualquier transportadora
   const cols = new Map(); // ncol -> {c, cp:Set}
   if (munSel.length) { const ms = new Set(munSel); db.cars.forEach((c) => { for (let i = 0; i < c.n; i++) if (ms.has(c.mu[i])) { let r = cols.get(c.ncol[i]); if (!r) cols.set(c.ncol[i], (r = { c: c.co[i], cps: new Set() })); r.cps.add(c.cp[i]); } }); }
-  const cm = mejor([...cols.values()].map((x) => x.c), q.colonia);
-  out.colonia = cm.ok ? { ok: true, valor: cm.valor, coincide: cm.coincide } : { ok: false, valor: '', sugerencias: cm.sugerencias };
+  // colonias que existen en ese CP (el CP manda: la colonia se revisa primero contra ellas)
+  const coloniasCp = [...new Set([...cpInfo.values()].map((x) => x.c))].sort();
+  let cm = mejor([...cols.values()].map((x) => x.c), q.colonia);
+  const cmCp = coloniasCp.length ? mejor(coloniasCp, q.colonia) : { ok: false };
+  let porCp = false;
+  if (cmCp.ok && (!cm.ok || norm(cm.valor) !== norm(cmCp.valor))) { // la del CP gana si la otra no es del CP
+    const enCpNorm = new Set(coloniasCp.map(norm));
+    if (!cm.ok || !enCpNorm.has(norm(cm.valor))) { cm = cmCp; porCp = true; }
+  }
+  out.colonia = cm.ok ? { ok: true, valor: cm.valor, coincide: cm.coincide, ...(porCp ? { porCp: true } : {}) } : { ok: false, valor: '', sugerencias: cm.sugerencias };
+  out.coloniasDelCp = coloniasCp.slice(0, 40);
+  if (!cm.ok && coloniasCp.length) out.colonia.sugerencias = [...new Set([...(cm.sugerencias || []), ...coloniasCp])].slice(0, 8);
   // CP
   if (cp) {
     const enCp = [...cpInfo.values()], colN = cm.ok ? norm(cm.valor) : '';
@@ -264,6 +274,8 @@ function validar(q) {
   if (!out.estado.ok) M.push('No reconozco el estado «' + (q.estado || '') + '».'); else M.push('Estado: ' + out.estado.valor + '.');
   if (!out.municipio.ok) M.push('El municipio «' + (q.municipio || '') + '» no aparece en la cobertura' + (e >= 0 ? ' de ' + out.estado.valor : '') + '.'); else if (mm.coincide === 'parecido') M.push('Municipio parecido: «' + mm.valor + '» (tú escribiste «' + q.municipio + '»).');
   if (munSel.length && !cm.ok) M.push('La colonia «' + (q.colonia || '') + '» no está en la cobertura de ' + out.municipio.valor + '.'); else if (cm.ok && cm.coincide === 'parecido') M.push('Colonia parecida: «' + cm.valor + '» (tú escribiste «' + q.colonia + '»).');
+  if (porCp) M.push('Colonia tomada del código postal ' + cp + ': «' + cm.valor + '» (tú escribiste «' + q.colonia + '»).');
+  if (cp && out.cp.ok && !out.colonia.ok && coloniasCp.length) M.push('Las colonias del CP ' + cp + ' son: ' + coloniasCp.slice(0, 8).join(', ') + (coloniasCp.length > 8 ? '…' : '') + '.');
   if (cp && !out.cp.ok) M.push('El código postal ' + cp + ' no aparece en la cobertura.');
   else if (cp && cm.ok && !out.cp.coincideColonia) M.push('El CP ' + cp + ' no corresponde a esa colonia' + (out.cp.cpsDeColonia ? ' (sus CP son ' + out.cp.cpsDeColonia.join(', ') + ')' : '') + '.');
   if (cp && out.cp.ok && (!out.estado.ok || !out.municipio.ok) && out.cp.ubicacion[0]) { const u = out.cp.ubicacion[0]; M.push('El CP ' + cp + ' corresponde a ' + u.colonia + ', ' + u.municipio + ', ' + u.estado + '. Revisa el estado y el municipio.'); }
