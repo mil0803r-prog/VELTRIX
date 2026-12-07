@@ -14,6 +14,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'GET' && !/application\/json/.test(req.headers['content-type'] || '') && req.method !== 'DELETE')
     return res.status(415).json({ error: 'Se espera JSON' });
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (req.method === 'GET' && q.a === 'mcpinfo') return res.status(200).json({ configurado: !!process.env.VELTRIX_MCP_KEY }); // solo dice si hay clave, nunca la muestra
   if (req.method === 'GET' && /^cob/.test(q.a || '')) {
     try { const r = cob.handle(q); if (r && r.error) return res.status(r.code || 400).json({ error: r.error }); if (r) return res.status(200).json(r); }
     catch (e) { return res.status(500).json({ error: 'No se pudo leer la cobertura: ' + e.message }); }

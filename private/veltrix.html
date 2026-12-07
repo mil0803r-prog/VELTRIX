@@ -40,7 +40,7 @@ main{flex:1;min-width:0;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hi
 .top h1{font-size:34px;font-weight:650;letter-spacing:-.03em;line-height:1.1;transition:.3s var(--ease)}
 .top p{margin:2px 0 0;color:var(--mut)}
 .burger{display:none}
-.curbtn{display:none}
+.curbtn{display:none}.setbtn{margin-left:8px;align-self:center;border:1px solid var(--line);background:var(--card)}
 .cur{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.cur .seg button{padding:6px 12px}.cur label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 4px 3px 12px}.cur input{width:74px;border-radius:99px;padding:5px 10px;font-weight:700}.top.stuck .cur{transform:scale(.94);transform-origin:right}
 .wrap{padding:6px 28px 70px;max-width:1500px}
 .wrap:has(#gol.on),.wrap:has(#ped.on){max-width:none;padding:6px 10px 70px}
@@ -183,7 +183,7 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 <nav id="bnav" aria-label="Navegación principal"><button type="button" data-go="dash">__grid__<span>Inicio</span></button><button type="button" data-go="adm">__truck__<span>Admin</span></button><button type="button" data-go="ped">__plus__<span>Subir</span></button><button type="button" data-go="din">__usd__<span>Dinero</span></button><button type="button" id="b-more">__menu__<span>Más</span></button></nav>
 <main id="main">
   <div class="prog"><i id="prog"></i></div>
-  <header class="top" id="top"><button class="ib burger" id="burger"></button><div class="hi" id="hi"></div><div><h1 id="h1"></h1><p id="hsub"></p></div><div class="cur" id="cur"><div class="seg" id="cur-seg"></div><button type="button" class="curbtn" id="cur-btn" aria-label="Cambiar entre soles y pesos"></button></div></header>
+  <header class="top" id="top"><button class="ib burger" id="burger"></button><div class="hi" id="hi"></div><div><h1 id="h1"></h1><p id="hsub"></p></div><div class="cur" id="cur"><div class="seg" id="cur-seg"></div><button type="button" class="curbtn" id="cur-btn" aria-label="Cambiar entre soles y pesos"></button><button type="button" class="ib setbtn" id="set-btn" title="Ajustes · MCP" aria-label="Ajustes y MCP"></button></div></header>
   <div class="wrap">
   <section id="dash">
     <div class="bar2"><div class="seg" id="db-srcs"></div><div class="live"><button type="button" class="btn sm" id="acc-edit" title="Editar los nombres de las cuentas">✎ Editar nombres</button><i class="dot" id="dot"></i><span id="live-t">Conectando…</span></div></div>
@@ -276,6 +276,13 @@ iframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid v
 <button class="totop" id="totop" aria-label="Subir"></button>
 <div id="k"><div class="box"><input id="kq" placeholder="Ir a… (sección, fuente, tema)" autocomplete="off"><ul id="kl"></ul></div></div>
 <div id="toast"></div>
+<div id="mcp-ov" class="acc-ov" hidden><div class="acc-bx" role="dialog" aria-modal="true" aria-labelledby="mcp-t" style="width:min(560px,100%)"><h3 id="mcp-t">Ajustes · MCP de direcciones</h3><p class="mut" style="font-size:13px">Conecta Claude (u otra app) para validar direcciones por código postal y saber qué transportadora llega más rápido.</p>
+ <div id="mcp-st" style="margin:10px 0"></div>
+ <label class="fl"><span>Dirección del servidor MCP</span><div class="row" style="gap:6px"><input id="mcp-url" readonly style="flex:1"><button type="button" class="btn" id="mcp-cp1">Copiar</button></div></label>
+ <label class="fl" style="margin-top:8px"><span>Comando para Claude Code</span><div class="row" style="gap:6px"><input id="mcp-cmd" readonly style="flex:1;font-size:11.5px"><button type="button" class="btn" id="mcp-cp2">Copiar</button></div></label>
+ <h4 style="margin:14px 0 4px">Herramientas</h4><ul class="mut" style="font-size:12.5px;margin:0;padding-left:18px;line-height:1.6"><li><b>validar_direccion</b>: comprueba estado, municipio, colonia y CP y devuelve la dirección corregida y las transportadoras de la más rápida a la más lenta.</li><li><b>transportadora_mas_rapida</b>: con el CP (y la colonia) dice cuál llega antes y en cuántos días.</li><li><b>validar_mensaje_cliente</b>: lee el mensaje del cliente tal cual y lo valida.</li></ul>
+ <h4 style="margin:14px 0 4px">Cómo conectarlo</h4><ol class="mut" style="font-size:12.5px;margin:0;padding-left:18px;line-height:1.6"><li>En Vercel crea la variable <b>VELTRIX_MCP_KEY</b> con una clave larga y secreta (no la pegues en chats) y vuelve a desplegar.</li><li>En Claude: <b>Ajustes → Conectores → Añadir conector personalizado</b>, pega la dirección de arriba y manda la clave como <b>Authorization: Bearer &lt;clave&gt;</b>.</li><li>La bodega por defecto es <b>Valle</b>; también acepta MTY o GDL.</li></ol>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn pri" id="mcp-x">Cerrar</button></div></div></div>
 <div id="acc-ov" class="acc-ov" hidden><div class="acc-bx" role="dialog" aria-modal="true" aria-labelledby="acc-t"><h3 id="acc-t">Nombres de las cuentas</h3><p class="mut">Ponle a cada cuenta el nombre del usuario o la tienda. Se ve en todos los paneles. Déjalo vacío para volver al nombre original.</p><div id="acc-list"></div><div class="row" style="justify-content:flex-end;margin-top:16px;gap:8px"><button type="button" class="btn" id="acc-x">Cancelar</button><button type="button" class="btn pri" id="acc-ok">Guardar nombres</button></div></div></div>
 <script src="/calc.js"></script>
 <script>
@@ -456,6 +463,19 @@ function accOpen(){$('acc-list').innerHTML=CU.map(c=>`<div class="acc-r"><i>${c.
   $('acc-ov').hidden=false;const f=$('acc-list').querySelector('input');if(f)f.focus()}
 const accClose=()=>{$('acc-ov').hidden=true};
 $('acc-edit').onclick=accOpen;$('me-card').onclick=accOpen;$('me-card').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();accOpen()}};
+
+/* Ajustes · MCP */
+IC.gear='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
+$('set-btn').innerHTML=svg('gear');
+const mcpClose=()=>{$('mcp-ov').hidden=true};
+async function mcpOpen(){const u=location.origin+'/mcp';$('mcp-url').value=u;$('mcp-cmd').value='claude mcp add --transport http veltrix '+u+' --header "Authorization: Bearer <tu clave>"';
+  $('mcp-st').innerHTML='<span class="chip">Comprobando…</span>';$('mcp-ov').hidden=false;
+  try{const r=await api('mcpinfo');$('mcp-st').innerHTML=r.configurado?'<span class="chip g">● Activo: la clave VELTRIX_MCP_KEY está configurada</span>':'<span class="chip a">Falta la variable VELTRIX_MCP_KEY en Vercel: el servidor responde 503 hasta que la crees</span>'}
+  catch(e){$('mcp-st').innerHTML='<span class="chip a">No se pudo comprobar: '+esc(e.message)+'</span>'}}
+$('set-btn').onclick=mcpOpen;$('mcp-x').onclick=mcpClose;$('mcp-ov').onclick=e=>{if(e.target===$('mcp-ov'))mcpClose()};
+const cp=async(id)=>{try{await navigator.clipboard.writeText($(id).value);toast('Copiado')}catch(e){$(id).select();toast('Selecciona y copia (Ctrl+C)')}};
+$('mcp-cp1').onclick=()=>cp('mcp-url');$('mcp-cp2').onclick=()=>cp('mcp-cmd');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mcp-ov').hidden)mcpClose()});
 $('acc-x').onclick=accClose;$('acc-ov').onclick=e=>{if(e.target===$('acc-ov'))accClose()};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('acc-ov').hidden)accClose()});
 $('acc-ok').onclick=async()=>{const b=$('acc-ok');b.disabled=true;
   try{let r=null;for(const i of $('acc-list').querySelectorAll('input')){const n=Number(i.dataset.n),c=CU.find(x=>x.n===n),v=i.value.trim();if(v!==c.nombre&&!(v===''&&c.nombre===c.pais))r=await post('cuentas',{n,nombre:v})}
