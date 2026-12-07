@@ -134,3 +134,18 @@ Variables nuevas (todas opcionales): `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` (bu
 Los chats de Claude (sin sesión) entran **solo** con la cabecera `x-golden-key` y solo a `gdia`, `gddecisiones`, `gdpagos`, `gdhuelladropi`, `gdtorre`, `gdclientesmano` y `gdatrib`.
 
 **Lo que depende de datos que Dropi no entrega por la API** (Claude los lee del panel de Dropi y los guarda): la huella de todo Dropi (`gdhuelladropi`), la Torre con entregados y devueltos (`gdtorre`, formato `[depto, ciudad, transportadora, entregados, devueltos, generados, días, flete]`) y los pagos de Shopify (`gdpagos`). Sin la Torre guardada, «Todo Dropi» muestra solo la cobertura (días de entrega), y lo dice en pantalla.
+
+
+## MCP de direcciones (para chats de Claude, bots y otras apps)
+
+VELTRIX expone un servidor **MCP** en `https://<tu-dominio>/mcp` (Streamable HTTP sin sesión, un `POST` JSON-RPC por llamada) que valida direcciones de México con la base de cobertura y dice qué transportadora con recaudo llega más rápido.
+
+**Acceso:** crea en Vercel la variable `VELTRIX_MCP_KEY` (una clave larga y secreta; no la pegues en chats) y manda `Authorization: Bearer <clave>` en cada llamada. Sin la variable el servidor responde 503; con clave incorrecta, 401.
+
+| Herramienta | Qué hace |
+|---|---|
+| `validar_direccion` | Recibe `codigo_postal` (y `estado`, `municipio`, `colonia`, `bodega` opcionales). Comprueba que existan y coincidan con el CP, devuelve la dirección corregida, sugerencias y las transportadoras ordenadas por días. |
+| `transportadora_mas_rapida` | Con `codigo_postal` (y `colonia` opcional) devuelve la más rápida y el orden completo. |
+| `validar_mensaje_cliente` | Recibe el mensaje del cliente tal cual (con o sin emojis), saca estado, municipio, colonia y CP y los valida. |
+
+`bodega` es desde dónde sale el producto: `Valle` (por defecto), `MTY`, `GDL` o `cualquiera`. Las que están en pausa temporal pasan después de las libres. Para usarlo en Claude: **Ajustes → Conectores → Añadir conector personalizado**, con la URL `/mcp` y la clave como cabecera de autorización (o en Claude Code: `claude mcp add --transport http veltrix https://<tu-dominio>/mcp --header "Authorization: Bearer <clave>"`).

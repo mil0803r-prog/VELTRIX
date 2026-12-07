@@ -298,6 +298,21 @@ function dias(q) {
   return out;
 }
 
+// Entrega por código postal (opcionalmente solo una colonia): mínimo de días por transportadora y bodega. Lo usa el MCP.
+function porCp(cpIn, colonia) {
+  const db = load(), cp = Number(String(cpIn || '').replace(/\D/g, '')), rows = cp ? (db.byCp.get(cp) || []) : [], res = resumen();
+  const meta = Object.fromEntries(res.carriers.map((c) => [c.k, c])), colN = colonia ? norm(colonia) : '', ubic = new Map(), car = {};
+  for (let j = 0; j < rows.length; j += 2) {
+    const c = db.cars[rows[j]], i = rows[j + 1];
+    if (colN && c.ncol[i] !== colN) continue;
+    const m = db.mun[c.mu[i]]; ubic.set(m[0] + '|' + m[1] + '|' + c.ncol[i], { estado: db.estados[m[0]], municipio: m[1], colonia: c.co[i] });
+    const x = cell(db, c, i), mt = meta[x.k] || { nombre: x.k, tiempos: [] }; let r = car[x.k]; if (!r) r = car[x.k] = { k: x.k, nombre: mt.nombre, dias: [], pausa: true, ruta: '' };
+    x.t.forEach((d, jj) => { if (typeof d !== 'number') return; const b = BOD_CORTO[(mt.tiempos[jj] || {}).bodega] || (mt.tiempos[jj] || {}).bodega || ''; const f = r.dias.find((z) => z.bodega === b); if (f) f.dias = Math.min(f.dias, d); else r.dias.push({ bodega: b, dias: d }); });
+    if (!x.w) r.pausa = false; if (x.r && !r.ruta) r.ruta = x.r;
+  }
+  return { cp: cpIn ? String(cp).padStart(5, '0') : '', existe: ubic.size > 0, ubicaciones: [...ubic.values()], carriers: Object.values(car) };
+}
+
 function handle(q) {
   const a = q.a;
   if (a === 'cob') return resumen();
@@ -310,4 +325,4 @@ function handle(q) {
   return null;
 }
 
-module.exports = { dias, validar, torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };
+module.exports = { porCp, dias, validar, torre, handle, resumen, buscar, estado, ranking, detalleEstado, consultar, transportadoras, load, norm };
