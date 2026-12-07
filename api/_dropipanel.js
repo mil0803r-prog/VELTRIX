@@ -601,6 +601,32 @@ async function route(req, res, q) {
       }
       return json(res, 200, { ts: Date.now(), error: error || undefined, estados: ids.map((id) => { const o = found.get(id); if (!o) return { id, estado: null }; const x = slim(o); return { id, estado: x.estado || 'SIN ESTADO', grupo: x.grupo, guia: x.guia, transp: x.transp, mov: x.mov }; }) });
     }
+    if (a === 'ordenaccion') { // cancelar, confirmar o editar un pedido subido desde VELTRIX
+      if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+      const id = String(body.id || '').slice(0, 40), ac = String(body.accion || '');
+      const hist = await store.get('settings', key('ordenes'), []), e = hist.find((h) => h.id && String(h.id) === id);
+      if (!e) return json(res, 404, { error: 'Ese pedido no está en el historial de VELTRIX' });
+      let payload;
+      if (ac === 'cancelar') payload = { status: 'CANCELADO' };
+      else if (ac === 'confirmar') payload = { status: 'PENDIENTE' };
+      else if (ac === 'editar') {
+        const c = body.campos || {}; payload = {};
+        for (const [k, n] of [['name', 60], ['surname', 60], ['phone', 15], ['dir', 200], ['colonia', 80], ['zip_code', 5], ['notes', 300], ['client_email', 100]]) { const v = String(c[k] ?? '').trim().slice(0, n); if (v) payload[k] = k === 'phone' ? v.replace(/\D/g, '').slice(-10) : k === 'zip_code' ? v.replace(/\D/g, '').slice(0, 5) : v; }
+        if (payload.phone && payload.phone.length !== 10) return json(res, 400, { error: 'Teléfono: 10 dígitos' });
+        if (payload.zip_code && payload.zip_code.length !== 5) return json(res, 400, { error: 'Código postal: 5 dígitos' });
+        if (payload.client_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.client_email)) return json(res, 400, { error: 'Correo inválido' });
+        if (!Object.keys(payload).length) return json(res, 400, { error: 'No hay nada que cambiar' });
+      } else return json(res, 400, { error: 'Acción no válida' });
+      const demo = DEMO() && !process.env[S().tokenVar];
+      try {
+        if (!demo) {
+          const j = await dropi((process.env.DROPI_ORDER_UPDATE_PATH || '/integrations/orders/myorders') + '/' + encodeURIComponent(id), { method: 'PUT', body: payload });
+          if (j && (j.isSuccess === false || j.success === false)) throw Object.assign(new Error('Dropi rechazó el cambio: ' + String(j.message || 'sin detalle').slice(0, 300)), { code: 422 });
+        }
+      } catch (er) { return json(res, er.code === 429 ? 429 : 422, { error: er.message }); }
+      e.accion = ac; e.accionTs = Date.now(); if (ac === 'cancelar') e.status = 'cancelado'; await store.set('settings', key('ordenes'), hist.slice(0, 200)); S().cache = { ts: 0, data: null };
+      return json(res, 200, { ok: true, accion: ac, demo });
+    }
     if (a === 'enlazar') { // enlaza un producto vendido con su ID de Dropi: su costo se usa en cada pedido
       const cur = await store.get('settings', key('enlaces'), {}), k = norm(body.nombre).slice(0, 300);
       if (req.method !== 'POST') return json(res, 200, { enlaces: cur });

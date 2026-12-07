@@ -100,6 +100,7 @@ html.emb header{display:none}
 .seg{position:relative;display:inline-flex;gap:2px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow);max-width:100%;overflow-x:auto}
 .seg button{border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:7px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:.25s}.seg button.on{background:linear-gradient(135deg,var(--g),var(--gb));color:#fff;box-shadow:0 8px 18px -8px rgba(4,120,87,.8)}
 .cdias{display:block;font-size:11.5px;color:#0b7a4b;margin-top:2px}.cdias.wr{color:#a15c00}.cdias.no{color:#b3261e}
+.hbt{display:flex;gap:6px;flex-wrap:wrap}.hact{min-width:150px}
 </style></head><body>
 <header><h1>Subir pedido <span id="pais" class="pill"></span></h1><small>Independiente de Admin Dropi · crea pedidos reales en Dropi</small><span class="sp"></span><div class="seg" id="acc"></div></header>
 <div id="view"><div class="empty">Cargando…</div></div>
@@ -353,9 +354,23 @@ async function histRefresh(){
   try{const r=await api('crearestado');
     (r.estados||[]).forEach(x=>{document.querySelectorAll('[data-oid="'+CSS.escape(x.id)+'"]').forEach(td=>{
       td.innerHTML=x.estado?`<span class="chip ${estCls(x.estado)}" title="${esc((x.mov?x.mov+' · ':'')+(x.transp||'')+(x.guia?' · guía '+x.guia:''))}">${esc(x.estado)}</span>`:'<span class="chip a" title="Dropi aún no lo lista">No aparece aún en Dropi</span>'})});
+    (r.estados||[]).forEach(x=>{const c=document.querySelector('[data-oact="'+CSS.escape(x.id)+'"]');if(!c)return;const es=nrm(x.estado||''),fin=/CANCEL|ENTREGAD|DEVOLUC|RECHAZ/.test(es)||['entregado','devolucion','cancelado'].includes(x.grupo);
+      c.innerHTML=fin?'<span class="mut">—</span>':`<div class="hbt">${/PENDIENTE CONFIRMACION/.test(es)?`<button type="button" class="btn sm pri" data-oa="confirmar" data-id="${esc(x.id)}">Confirmar</button>`:''}<button type="button" class="btn sm" data-oa="editar" data-id="${esc(x.id)}">Editar</button><button type="button" class="btn sm" style="color:#b3261e" data-oa="cancelar" data-id="${esc(x.id)}">Cancelar</button></div>`;
+      c.querySelectorAll('[data-oa]').forEach(b=>b.onclick=()=>ordAccion(b.dataset.oa,b.dataset.id))});
     if(live)live.textContent=r.error?'sin conexión con Dropi ('+r.error+')':'● en vivo · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
   catch(e){if(live)live.textContent='no se pudo actualizar: '+e.message}
+  document.querySelectorAll('[data-oact^="DEMO-"]').forEach(c=>{if(c.innerHTML.trim())return;if(c.dataset.st==='cancelado'){c.innerHTML='<span class="mut">Cancelado</span>';return}c.innerHTML='<div class="hbt"><button type="button" class="btn sm pri" data-oa="confirmar">Confirmar</button><button type="button" class="btn sm" data-oa="editar">Editar</button><button type="button" class="btn sm" style="color:#b3261e" data-oa="cancelar">Cancelar</button></div>';c.querySelectorAll('[data-oa]').forEach(b=>b.onclick=()=>ordAccion(b.dataset.oa,c.dataset.oact))});
   HSBUSY=false}
+const ORD_CAMPOS=[['name','Nombres'],['surname','Apellidos'],['phone','Teléfono (10 dígitos)'],['dir','Dirección'],['colonia','Colonia'],['zip_code','Código postal'],['client_email','Correo'],['notes','Notas']];
+async function ordEnviar(accion,id,campos){try{const r=await api('ordenaccion',{},{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,accion,campos})});
+  document.querySelectorAll('.modal').forEach(m=>m.remove());modal(`<div class="leer-ok"><b>${accion==='cancelar'?'Pedido cancelado':accion==='confirmar'?'Pedido confirmado':'Pedido actualizado'}</b>${r.demo?' (simulado: modo demostración)':''}. El estado se actualiza en unos segundos.</div>`);histRefresh()}
+  catch(e){modal(`<div class="err">${esc(e.message)}</div>`)}}
+function ordAccion(ac,id){
+  if(ac==='editar'){modal(`<h3>Editar pedido ${esc(id)}</h3><p class="mut" style="font-size:12px">Escriba solo lo que quiere cambiar; lo que deje vacío no se toca.</p>${ORD_CAMPOS.map(([k,l])=>`<label class="fl"><span>${l}</span><input data-ek="${k}" autocomplete="off"></label>`).join('')}<div class="acs" style="margin-top:12px"><button class="btn pri" id="oe-go" type="button">Guardar cambios</button></div>`);
+    $('oe-go').onclick=()=>{const c={};document.querySelectorAll('[data-ek]').forEach(i=>{if(i.value.trim())c[i.dataset.ek]=i.value.trim()});ordEnviar('editar',id,c)};return}
+  const t=ac==='cancelar'?{h:'¿Cancelar el pedido '+id+'?',p:'Se cancela en Dropi y no se enviará al cliente. Esto no se puede deshacer desde aquí.',b:'Sí, cancelar pedido'}:{h:'¿Confirmar el pedido '+id+'?',p:'Pasa de «pendiente de confirmación» a pendiente y Dropi lo procesa.',b:'Sí, confirmar pedido'};
+  modal(`<h3>${esc(t.h)}</h3><p class="mut">${esc(t.p)}</p><div class="acs" style="margin-top:12px"><button class="btn pri" id="oa-go" type="button">${t.b}</button></div>`);
+  $('oa-go').onclick=()=>ordEnviar(ac,id)}
 function histWire(){const b=$('hs-ref');if(!b)return;b.onclick=histRefresh;histRefresh();clearInterval(HSTIMER);HSTIMER=setInterval(()=>{if(!document.hidden&&$('hs-ref'))histRefresh()},15000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)histRefresh()});
 addEventListener('focus',()=>histRefresh());
@@ -443,9 +458,9 @@ function leerWire(){
 async function nuevo(){
   await loadFav();await geoDeps();try{CAR=(await api('transportadoras')).transportadoras}catch(e){CAR=[]}let hist=[],demo=false;try{const h=await api('crear');hist=h.ordenes;demo=h.demo}catch(e){}
   const histHTML=`<div class="card flat sec"><div class="hd"><h3>${I('clock')} Pedidos subidos desde VELTRIX</h3><span class="sp"></span><small>${hist.length} registros · sin datos del cliente · <span id="hs-live" class="mut">estado real de Dropi</span></small><button type="button" class="btn sm" id="hs-ref" style="margin-left:8px">Actualizar</button></div>
-   <div class="scroll"><table class="tbl mc"><thead><tr><th>Fecha</th><th>ID Dropi</th><th>Estado en Dropi</th><th>Productos</th><th>Total estimado</th><th>Pago</th><th>Resultado</th></tr></thead><tbody>
+   <div class="scroll"><table class="tbl mc"><thead><tr><th>Fecha</th><th>ID Dropi</th><th>Estado en Dropi</th><th>Productos</th><th>Total estimado</th><th>Pago</th><th>Resultado</th><th>Acciones</th></tr></thead><tbody>
    ${hist.map(h=>`<tr><td>${esc(h.fecha)}</td><td><span class="mono">${esc(h.id||'—')}</span></td><td data-oid="${esc(h.id||'')}">${h.demo?'<span class="chip">Simulado</span>':h.id?'<span class="chip">Consultando…</span>':h.status==='incierto'?'<span class="chip a">Verificar en Dropi</span>':'<span class="chip">Enviando…</span>'}</td><td style="white-space:normal">${h.items.map(i=>esc(i.q+'× '+i.n)).join(', ')} <span class="mut">· ${esc(h.estado)}</span></td><td>${mx(h.total)} <span class="mut">≈ ${penTxt(h.total)}</span></td><td>${h.rate==='CON RECAUDO'?'Contra entrega':'Pago anticipado'}</td>
-   <td>${h.demo?'<span class="chip">SIMULADO</span>':h.status==='creado'?'<span class="chip g">Creado</span>':h.status==='incierto'?'<span class="chip a">Verificar en Dropi</span>':'<span class="chip b">Enviando…</span>'}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">Todavía no ha subido pedidos desde aquí</td></tr>'}</tbody></table></div></div>`;
+   <td>${h.demo?'<span class="chip">SIMULADO</span>':h.status==='creado'?'<span class="chip g">Creado</span>':h.status==='incierto'?'<span class="chip a">Verificar en Dropi</span>':'<span class="chip b">Enviando…</span>'}</td><td class="hact" data-st="${esc(h.status||'')}" data-oact="${esc(h.id||'')}"></td></tr>`).join('')||'<tr><td colspan=8 class="empty">Todavía no ha subido pedidos desde aquí</td></tr>'}</tbody></table></div></div>`;
   if(NP&&NP.res){const r=NP.res;
     view.innerHTML=`<div class="card flat" style="text-align:center;padding:30px"><div style="font-size:42px">✅</div><h2 style="margin:6px 0">${r.demo?'Pedido simulado':'Pedido creado en Dropi'}</h2>
      <p class="mut">${r.demo?'Modo demostración: <b>no se envió nada</b> a Dropi.':'Dropi lo registró y la transportadora lo recogerá según su proceso.'}</p><p>ID: <span class="chip b mono" style="font-size:14px">${esc(r.id||'sin id devuelto')}</span> · Total estimado ${mx(r.total)} (≈ ${penTxt(r.total)}) + flete</p>
