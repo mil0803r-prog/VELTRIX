@@ -554,7 +554,12 @@ async function route(req, res, q) {
     if (a === 'transportadoras') return json(res, 200, { transportadoras: await carriersList() });
     if (a === 'crear') { // subir un pedido a Dropi (real: le llega al cliente final)
       const hist = await store.get('settings', key('ordenes'), []);
-      if (req.method === 'GET') return json(res, 200, { ordenes: hist.slice(0, 100).map(({ hash, ...x }) => x), demo: DEMO() && !process.env[S().tokenVar] });
+      if (req.method === 'GET') { // historial = lo subido desde VELTRIX + los pedidos que ya están en Dropi (así siempre aparece completo al recargar, aunque no haya base de datos)
+        let drop = []; const ids = new Set(hist.map((h) => String(h.id)));
+        try { drop = (await allOrders()).filter((o) => o.id != null && !ids.has(String(o.id))).map((o) => { const x = slim(o); return { id: String(x.id), ts: Date.parse(o.created_at) || 0, fecha: String(o.created_at || '').slice(0, 16).replace('T', ' '), estado: x.depto, items: [{ n: x.prod || 'Producto', q: 1 }], total: x.total, rate: o.rate_type || (num(o.shipping_amount) ? 'CON RECAUDO' : ''), status: 'creado', dropi: true, estadoDropi: x.estado || '', grupo: x.grupo }; }); } catch (e) { drop = []; }
+        const all = hist.map(({ hash, ...x }) => x).concat(drop).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 150);
+        return json(res, 200, { ordenes: all, demo: DEMO() && !process.env[S().tokenVar], persistente: store.persistent });
+      }
       if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
       const v = validarPedido(body); if (v.error) return json(res, 400, { error: v.error });
       if (!v.ok.distribution_company_id && body.carrier_name) {
@@ -604,8 +609,9 @@ async function route(req, res, q) {
     if (a === 'ordenaccion') { // cancelar, confirmar o editar un pedido subido desde VELTRIX
       if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
       const id = String(body.id || '').slice(0, 40), ac = String(body.accion || '');
-      const hist = await store.get('settings', key('ordenes'), []), e = hist.find((h) => h.id && String(h.id) === id);
-      if (!e) return json(res, 404, { error: 'Ese pedido no está en el historial de VELTRIX' });
+      const hist = await store.get('settings', key('ordenes'), []);
+      let e = hist.find((h) => h.id && String(h.id) === id), enDropi = false;
+      if (!e) { try { enDropi = (await allOrders()).some((o) => String(o.id) === id); } catch (er) { enDropi = false; } if (!enDropi) return json(res, 404, { error: 'No encuentro ese pedido en el historial ni en Dropi' }); e = { id, ts: Date.now() }; hist.unshift(e); }
       let payload;
       if (ac === 'cancelar') payload = { status: 'CANCELADO' };
       else if (ac === 'confirmar') payload = { status: 'PENDIENTE' };

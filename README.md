@@ -84,7 +84,7 @@ En **Buscar** hay una tarjeta **Validar el mensaje de un cliente**: pega el mens
 
 En **Subir pedido**, debajo de cada transportadora aparecen los **días de entrega** según esta misma base (estado, municipio, colonia y CP del formulario; acción `cobdias`). Si la zona no la cubre, lo dice en rojo; si hay pausa temporal, en ámbar.
 
-En **Subir pedido**, la tabla «Pedidos subidos desde VELTRIX» tiene la columna **Acciones**: **Confirmar** (solo si está en «pendiente de confirmación»), **Editar** (cliente, teléfono, dirección, colonia, CP, correo, notas; solo se cambia lo que se escriba) y **Cancelar**. Se envían a Dropi con `PUT /integrations/orders/myorders/{id}` (ruta cambiable con `DROPI_ORDER_UPDATE_PATH`); en modo demostración se simulan.
+En **Subir pedido**, el **historial de pedidos** (los subidos desde VELTRIX más los que ya están en Dropi, así no se pierde al recargar) tiene la columna **Acciones**: **Confirmar** (solo si está en «pendiente de confirmación»), **Editar** (cliente, teléfono, dirección, colonia, CP, correo, notas; solo se cambia lo que se escriba) y **Cancelar**. Se envían a Dropi con `PUT /integrations/orders/myorders/{id}` (ruta cambiable con `DROPI_ORDER_UPDATE_PATH`); en modo demostración se simulan.
 
 Los datos salen del Excel «Con Recaudo – Cobertura Transportadoras México» y viven en `data/cobertura.json.gz`. Para actualizarlos: `python3 scripts/extraer-cobertura.py archivo.xlsx` (requiere `openpyxl`) y volver a desplegar. Las pruebas comprueban que los totales coincidan con el Excel.
 
