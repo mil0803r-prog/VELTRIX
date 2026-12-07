@@ -302,6 +302,7 @@ function buildOrderPayload(o) {
     state: o.state, city: o.city, name: o.name, surname: o.surname, dir: o.dir, phone: o.phone,
     shop_order_id: o.shop_order_id || 'VX-' + Date.now(), products: o.products.map((x) => ({ id: x.id, price: x.price, quantity: x.quantity, variation_id: x.variation_id ?? null })) };
   for (const k of ['client_email', 'dni', 'colonia', 'zip_code', 'notes', 'shop_order_number']) if (o[k] !== '' && o[k] != null) p[k] = o[k];
+  if (p.client_email === undefined) p.client_email = ''; // Dropi falla con «Undefined property: client_email» si la clave no viene, aunque el correo sea opcional
   if (o.distribution_company_id) p.distributionCompany = { id: o.distribution_company_id };
   return p;
 }
